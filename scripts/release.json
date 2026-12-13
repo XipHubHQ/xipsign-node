@@ -1,0 +1,14 @@
+{
+  "npm": {
+    "account": "xiphubhq"
+  },
+  "readBack": {
+    "forMinutes": 30,
+    "everySeconds": 15
+  },
+  "tests": {
+    "workflow": "test.yml",
+    "branch": "main",
+    "readSeconds": 30
+  }
+}

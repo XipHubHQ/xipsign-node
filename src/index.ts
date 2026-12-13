@@ -1,0 +1,65 @@
+import { API_VERSION } from './api-version.gen.js';
+import { createClient, createConfig } from './client/client/index.js';
+import { client as documentClient } from './client/client.gen.js';
+import { XipSignApi } from './client/sdk.gen.js';
+import { MESSAGES } from './messages.js';
+
+export { API_VERSION };
+export type * from './client/types.gen.js';
+export { WEBHOOK_TOLERANCE_SECONDS } from './config.js';
+export {
+  verifyWebhook,
+  WebhookVerificationError,
+  type VerifyWebhookOptions,
+  type WebhookHeaders,
+  type WebhookVerificationReason,
+} from './webhooks.js';
+
+/** What `new XipSign()` takes. */
+export interface XipSignOptions {
+  /** Your API key, made in the developer console. Keep it on your server. */
+  apiKey: string;
+  /** Where the API answers: `https://api.xipsign.com` unless you name another. */
+  baseUrl?: string;
+  /** The fetch each request is sent with: the runtime's own unless you give one. */
+  fetch?: typeof fetch;
+}
+
+/**
+ * XipSign's API, one method for each operation its document names, each named by its operation
+ * id. Each request carries your key and the version of the API this SDK was generated from,
+ * `API_VERSION`. A method answers `{ data, error }`: `data` where the call went through, and
+ * `error`, the API's error, where it didn't.
+ *
+ * ```ts
+ * const xipsign = new XipSign({ apiKey: process.env.XIPSIGN_KEY! });
+ * const { data, error } = await xipsign.getEnvelope({ path: { id } });
+ * ```
+ */
+export class XipSign extends XipSignApi {
+  constructor(options: XipSignOptions) {
+    if (!sendable(options?.apiKey)) throw new TypeError(MESSAGES.apiKeyMissing);
+    super({
+      client: createClient(
+        createConfig({
+          auth: options.apiKey,
+          baseUrl: options.baseUrl ?? documentClient.getConfig().baseUrl,
+          fetch: options.fetch,
+          headers: { 'Xip-Version': API_VERSION },
+        }),
+      ),
+    });
+  }
+}
+
+/** Whether `apiKey` is a key a request can carry: text, and text a header can hold. */
+function sendable(apiKey: unknown): apiKey is string {
+  if (typeof apiKey !== 'string' || apiKey.trim() === '') return false;
+  try {
+    new Headers().set('Authorization', `Bearer ${apiKey}`);
+    return true;
+  } catch {
+    // The runtime's own error quotes the value, so it goes no further.
+    return false;
+  }
+}

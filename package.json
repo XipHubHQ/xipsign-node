@@ -1,7 +1,14 @@
 {
   "name": "@xiphub/xipsign-sdk",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
+  "description": "XipSign's API for TypeScript and JavaScript, generated from its OpenAPI document, and a check that each webhook came from XipSign.",
+  "keywords": [
+    "xipsign",
+    "e-signature",
+    "api",
+    "sdk"
+  ],
   "homepage": "https://github.com/XipHubHQ/xipsign-node#readme",
   "bugs": {
     "url": "https://xipsign.com/contact"
@@ -16,16 +23,40 @@
   },
   "license": "MIT",
   "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "packageManager": "pnpm@10.23.0",
   "scripts": {
+    "generate": "openapi-ts && node scripts/api-version.mjs",
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "gates": "sh scripts/gates.sh",
-    "prepare": "node scripts/install-hooks.mjs"
+    "prepare": "node scripts/install-hooks.mjs",
+    "prepack": "pnpm run build"
   },
   "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
     "@types/node": "24.19.2",
     "prettier": "3.10.1",
     "typescript": "6.0.3",
