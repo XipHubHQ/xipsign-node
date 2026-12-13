@@ -108,6 +108,16 @@
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
+          "408": {
+            "description": "`request_timeout`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
           "409": {
             "description": "`idempotency_key_in_use`.",
             "headers": {
@@ -119,6 +129,16 @@
             }
           },
           "413": {
+            "description": "`invalid_request`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "415": {
             "description": "`invalid_request`.",
             "headers": {
               "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
@@ -608,7 +628,27 @@
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
+          "408": {
+            "description": "`request_timeout`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
           "413": {
+            "description": "`invalid_request`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "415": {
             "description": "`invalid_request`.",
             "headers": {
               "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
@@ -760,6 +800,16 @@
           },
           "410": {
             "description": "`already_signed`, `envelope_expired`, `envelope_closed` or `code_closed`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "415": {
+            "description": "`invalid_request`.",
             "headers": {
               "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
               "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
@@ -935,6 +985,16 @@
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
+          "415": {
+            "description": "`invalid_request`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
           "422": {
             "description": "`envelope_payment_required` or `idempotency_key_reused`.",
             "headers": {
@@ -1063,6 +1123,16 @@
             }
           },
           "413": {
+            "description": "`invalid_request`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "415": {
             "description": "`invalid_request`.",
             "headers": {
               "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
@@ -2193,6 +2263,7 @@
                   "idempotency_key_reused",
                   "rate_limit_exceeded",
                   "service_unavailable",
+                  "request_timeout",
                   "code_required",
                   "code_invalid",
                   "code_closed",

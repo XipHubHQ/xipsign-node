@@ -248,7 +248,7 @@ export type DraftCreated = {
 
 export type ApiError = {
     error: {
-        code: 'invalid_request' | 'unauthorized' | 'forbidden' | 'not_found' | 'conflict' | 'link_invalid' | 'link_used' | 'already_signed' | 'not_your_turn' | 'envelope_expired' | 'envelope_closed' | 'signature_required' | 'mark_invalid' | 'field_value_required' | 'field_entry_invalid' | 'envelope_payment_required' | 'version_invalid' | 'sign_in_unavailable' | 'idempotency_key_missing' | 'idempotency_key_in_use' | 'idempotency_key_reused' | 'rate_limit_exceeded' | 'service_unavailable' | 'code_required' | 'code_invalid' | 'code_closed' | 'document_not_convertible' | 'webhook_url_refused' | 'document_url_refused' | 'document_unavailable' | 'document_mismatch' | 'origin_refused' | 'org_changed' | 'internal';
+        code: 'invalid_request' | 'unauthorized' | 'forbidden' | 'not_found' | 'conflict' | 'link_invalid' | 'link_used' | 'already_signed' | 'not_your_turn' | 'envelope_expired' | 'envelope_closed' | 'signature_required' | 'mark_invalid' | 'field_value_required' | 'field_entry_invalid' | 'envelope_payment_required' | 'version_invalid' | 'sign_in_unavailable' | 'idempotency_key_missing' | 'idempotency_key_in_use' | 'idempotency_key_reused' | 'rate_limit_exceeded' | 'service_unavailable' | 'request_timeout' | 'code_required' | 'code_invalid' | 'code_closed' | 'document_not_convertible' | 'webhook_url_refused' | 'document_url_refused' | 'document_unavailable' | 'document_mismatch' | 'origin_refused' | 'org_changed' | 'internal';
         message: string;
         details?: unknown;
         request_id: string;
@@ -293,6 +293,10 @@ export type CreateEnvelopeErrors = {
      */
     401: ApiError;
     /**
+     * `request_timeout`.
+     */
+    408: ApiError;
+    /**
      * `idempotency_key_in_use`.
      */
     409: ApiError;
@@ -300,6 +304,10 @@ export type CreateEnvelopeErrors = {
      * `invalid_request`.
      */
     413: ApiError;
+    /**
+     * `invalid_request`.
+     */
+    415: ApiError;
     /**
      * `envelope_payment_required` or `idempotency_key_reused`.
      */
@@ -527,9 +535,17 @@ export type ConvertDocumentErrors = {
      */
     401: ApiError;
     /**
+     * `request_timeout`.
+     */
+    408: ApiError;
+    /**
      * `invalid_request`.
      */
     413: ApiError;
+    /**
+     * `invalid_request`.
+     */
+    415: ApiError;
     /**
      * `document_not_convertible`.
      */
@@ -600,6 +616,10 @@ export type CreateSigningSessionErrors = {
      */
     410: ApiError;
     /**
+     * `invalid_request`.
+     */
+    415: ApiError;
+    /**
      * `idempotency_key_reused`.
      */
     422: ApiError;
@@ -669,6 +689,10 @@ export type CreateEnvelopeFromTemplateErrors = {
      */
     413: ApiError;
     /**
+     * `invalid_request`.
+     */
+    415: ApiError;
+    /**
      * `envelope_payment_required` or `idempotency_key_reused`.
      */
     422: ApiError;
@@ -731,6 +755,10 @@ export type CreateDraftErrors = {
      * `invalid_request`.
      */
     413: ApiError;
+    /**
+     * `invalid_request`.
+     */
+    415: ApiError;
     /**
      * `document_url_refused`, `document_unavailable`, `document_mismatch` or `idempotency_key_reused`.
      */
