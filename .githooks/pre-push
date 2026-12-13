@@ -13,16 +13,17 @@
 # The allow-list and the pin are main's: .gitleaks.toml and .gitleaks-version are read from the main of the remote
 # the push goes to, as last fetched, never from the worktree or the commits the push carries, so no push allows its
 # own key or picks its own scanner. git runs the hook the worktree holds, so this holds for a branch once it has
-# taken this file in (below). The push is refused where it names a URL rather than a remote, or where that
-# remote's main isn't fetched here or either file can't be read from it. A false find's line goes on the allow-list
-# through review first, in a pull request of its own merged to main, and the push that was refused goes once main
-# has been fetched.
+# taken this file in (below). The push is refused where it names a URL rather than a remote, where that remote's
+# main isn't fetched here, unless the remote holds no branch at all (below), or where either file can't be read from
+# it. A false find's line goes on the allow-list through review first, in a pull request of its own merged to main,
+# and the push that was refused goes once main has been fetched.
 #
-# One exception, which ends with the pull request that brings this file: while the remote's main doesn't carry
-# this hook, it holds no allow-list or pin, so the push is scanned by gitleaks' own rules alone, with nothing
-# allowed, and the worktree's .gitleaks-version stands in as the pin, since a pin allows nothing. No push is then
-# scanned under an allow-list its own branch wrote, the introducing push included. The push says so. Once main
-# carries the hook, the exception is gone.
+# Two exceptions, while main doesn't carry this file yet: where the remote holds no branch at all, as a new
+# repository holds none, so there's no main to fetch, which git ls-remote asks the remote itself; and where the
+# remote's main, as last fetched, doesn't carry this hook. Either way there's no allow-list or pin, so the push is
+# scanned by gitleaks' own rules alone, with nothing allowed, and the worktree's .gitleaks-version stands in as the
+# pin, since a pin allows nothing. No push is then scanned under an allow-list its own branch wrote, the introducing
+# push included. The push says so. Once main carries the hook, both are gone.
 #
 # gitleaks' own rules, which the allow-list extends, skip every path that holds gitleaks.toml, so each such file a
 # pushed commit adds or changes, a merge's own resolution among them, is scanned again by its content alone, under
@@ -57,10 +58,28 @@ if ! git config --get "remote.$remote.url" > /dev/null 2>&1; then
   exit 1
 fi
 tracking=refs/remotes/$remote/main
+main=
+branchless=no
 if ! git check-ref-format "$tracking" || ! main=$(git rev-parse --verify --quiet "$tracking^{commit}"); then
-  say "$remote's main isn't fetched here, so there's no allow-list or pin to scan by, and the push is refused."
-  say "Fetch it, git fetch $remote main, then push again."
-  exit 1
+  main=
+  # A repository that holds no branch yet, as a new one holds none, has no main to fetch, so the remote itself is
+  # asked: git ls-remote answers 2 where it lists no branch, and a branch or no answer refuses the push. Only a name
+  # that makes a ref and isn't an option is asked. It reads nothing from the hook's input, which lists the refs the
+  # loop below scans, and asks no one for a credential, so it can neither take that list nor wait on a prompt.
+  case $remote in
+    -*) ;;
+    *)
+      if git check-ref-format "$tracking"; then
+        GIT_TERMINAL_PROMPT=0 git ls-remote --exit-code --heads "$remote" < /dev/null > /dev/null 2>&1
+        [ $? -eq 2 ] && branchless=yes
+      fi
+      ;;
+  esac
+  if [ "$branchless" = no ]; then
+    say "$remote's main isn't fetched here, so there's no allow-list or pin to scan by, and the push is refused."
+    say "Fetch it, git fetch $remote main, then push again."
+    exit 1
+  fi
 fi
 
 scratch=$(mktemp -d) || { say "no temporary directory for the scan, so the push is refused."; exit 1; }
@@ -84,15 +103,19 @@ from_main() {
   say "Fetch it, git fetch $remote main, then push again: a push goes only to a remote whose main holds .gitleaks.toml and .gitleaks-version."
   exit 1
 }
-if git cat-file -e "$main:.githooks/pre-push" 2> /dev/null; then
+if [ "$branchless" = no ] && git cat-file -e "$main:.githooks/pre-push" 2> /dev/null; then
   from_main .gitleaks.toml "$config"
   from_main .gitleaks-version "$pin"
 else
-  # Main doesn't carry this hook yet, so it holds no allow-list or pin. Nothing is allowed, then: gitleaks' own rules
-  # alone scan the push, never the worktree's .gitleaks.toml, which a branch could write to pass its own key. The
-  # worktree's .gitleaks-version, a plain file and never a link, stands in as the pin, since a pin allows nothing.
-  # This lasts until the pull request that brings the hook is merged and fetched.
-  say "$remote's main, as last fetched, doesn't carry this hook yet, so gitleaks' own rules alone scan this push, with nothing allowed, and the worktree's .gitleaks-version is the pin."
+  # The remote holds no branch, or its main doesn't carry this hook yet, so there's no allow-list or pin. Nothing is
+  # allowed, then: gitleaks' own rules alone scan the push, never the worktree's .gitleaks.toml, which a branch could
+  # write to pass its own key. The worktree's .gitleaks-version, a plain file and never a link, stands in as the pin,
+  # since a pin allows nothing. This lasts until the pull request that brings the hook is merged and fetched.
+  if [ "$branchless" = yes ]; then
+    say "$remote holds no branch yet, so gitleaks' own rules alone scan this push, with nothing allowed, and the worktree's .gitleaks-version is the pin."
+  else
+    say "$remote's main, as last fetched, doesn't carry this hook yet, so gitleaks' own rules alone scan this push, with nothing allowed, and the worktree's .gitleaks-version is the pin."
+  fi
   if [ ! -f "$root/.gitleaks-version" ] || [ -L "$root/.gitleaks-version" ]; then
     say "the worktree holds no .gitleaks-version as a plain file, so nothing was scanned and the push is refused."
     exit 1
