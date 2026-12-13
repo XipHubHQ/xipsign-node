@@ -62,7 +62,7 @@ const calls: Record<string, (xipsign: XipSign) => Promise<unknown>> = {
     xipsign.createSigningSession({
       ...ENVELOPE,
       headers: { 'Idempotency-Key': 'session-1' },
-      body: { recipient_id: 'rcp_1', origin: 'https://app.example-lender.com' },
+      body: { recipient_id: 'rcp_1', origin: 'https://app.lender.example' },
     }),
   convertDocument: (xipsign) =>
     xipsign.convertDocument({
@@ -86,7 +86,7 @@ const calls: Record<string, (xipsign: XipSign) => Promise<unknown>> = {
         documents: [
           {
             name: 'Closing agreement.pdf',
-            url: 'https://files.example-app.com/agreement.pdf',
+            url: 'https://files.example.com/agreement.pdf',
             sha256: '0'.repeat(64),
             origin: 'file-2291@v3',
           },
