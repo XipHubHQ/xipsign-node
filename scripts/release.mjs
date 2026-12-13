@@ -16,7 +16,8 @@
  * test.yml runs scripts/gates.sh and the specs on each push to main, at the commit pushed, so a
  * check runs neither again: it reads that run from GitHub's API with the token in GH_TOKEN, and
  * refuses unless the newest run at the commit passed (test-run.mjs). A check of a package.json
- * that says it is private keeps its tarball, and says that npm refuses to publish it.
+ * that says it is private packs it and checks what it holds, but keeps nothing, since npm refuses
+ * to publish it, and says so.
  *
  * An authenticator's code lasts about 30 seconds, so a publish only checks: that this checkout is
  * the pinned commit, unchanged, so that the script running is the one the commit holds; that the
@@ -259,6 +260,23 @@ async function check(ref) {
     refuse(`${error.message} Nothing was kept.`);
   }
 
+  // What the pack holds, said whether or not the tarball is kept.
+  const found = [
+    `  integrity ${integrity}`,
+    ...Object.entries(links).map(([field, link]) => `  ${field} ${link}`),
+    `  ${answer.entryCount} files, ${answer.size} bytes packed, ${answer.unpackedSize} unpacked:`,
+    ...answer.files.map((file) => `    ${file.path}  ${file.size}`),
+  ];
+  // npm refuses to publish a private package, so its tarball is never kept for a publish to send.
+  if (packedPackage.private === true) {
+    console.log(`Packed ${spec} from ${commit}, and kept nothing:`);
+    for (const line of found) console.log(line);
+    console.log(
+      `Its package.json says it is private, which npm refuses to publish: a change of its own drops "private", and that change's commit is the one to check.`,
+    );
+    return;
+  }
+
   mkdirSync(keep, { recursive: true });
   copyFileSync(packedFile, join(keep, answer.filename));
   const pin = {
@@ -273,19 +291,8 @@ async function check(ref) {
   renameSync(`${pinFile}.new`, pinFile);
 
   console.log(`Kept ${spec}, packed from ${commit}, at ${join(keep, answer.filename)}:`);
-  console.log(`  integrity ${integrity}`);
-  for (const [field, link] of Object.entries(links)) console.log(`  ${field} ${link}`);
-  console.log(
-    `  ${answer.entryCount} files, ${answer.size} bytes packed, ${answer.unpackedSize} unpacked:`,
-  );
-  for (const file of answer.files) console.log(`    ${file.path}  ${file.size}`);
-  if (packedPackage.private === true) {
-    console.log(
-      `Its package.json says it is private, which npm refuses to publish: a change of its own drops "private", and that change's commit is the one to check.`,
-    );
-  } else {
-    console.log(`Publish it from a checkout of ${commit}: scripts/release.mjs <code>`);
-  }
+  for (const line of found) console.log(line);
+  console.log(`Publish it from a checkout of ${commit}: scripts/release.mjs <code>`);
 }
 
 /**
