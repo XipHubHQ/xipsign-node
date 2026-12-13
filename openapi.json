@@ -729,7 +729,7 @@
               "schema": { "$ref": "#/components/schemas/CreateSigningSession" },
               "example": {
                 "recipient_id": "01JF8Q4ZK3M7T2V9W5X1YH0RAD",
-                "origin": "https://app.example-lender.com"
+                "origin": "https://app.lender.example"
               }
             }
           }
@@ -751,7 +751,7 @@
                   "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAE",
                   "envelope_id": "01JF8Q4ZK3M7T2V9W5X1YH0RAB",
                   "recipient_id": "01JF8Q4ZK3M7T2V9W5X1YH0RAD",
-                  "origin": "https://app.example-lender.com",
+                  "origin": "https://app.lender.example",
                   "embed_url": "https://backend.xipsign.com/sign/embed/01JF8Q4ZK3M7T2V9W5X1YH0RAE#RW1iZWRkZWRTZXNzaW9uMQ",
                   "expires_at": "2026-12-10T14:32:11.000Z"
                 }
@@ -1062,7 +1062,7 @@
                 "documents": [
                   {
                     "name": "Closing agreement.pdf",
-                    "url": "https://files.example-app.com/agreement.pdf",
+                    "url": "https://files.example.com/agreement.pdf",
                     "sha256": "b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d",
                     "origin": "file-2291@v3"
                   }
