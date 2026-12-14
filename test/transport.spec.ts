@@ -48,6 +48,13 @@ function thrownBy(act: () => unknown): unknown {
   return undefined;
 }
 
+/** The names and values `headers` holds, in its order. */
+function entries(headers: Headers): Array<[string, string]> {
+  const all: Array<[string, string]> = [];
+  headers.forEach((value, name) => all.push([name, value]));
+  return all;
+}
+
 /** A task later: past the job that ran before it, whose objects a collection no longer keeps. */
 function nextTask(): Promise<void> {
   return new Promise((resolve) => setTimeout(() => resolve(), 0));
@@ -71,6 +78,27 @@ describe('the key', () => {
     expect(result.error).toBeUndefined();
     expect(result.request!.headers.get('Authorization')).toBeNull();
     expect(printed(result)).not.toContain(KEY);
+  });
+
+  it('goes in the headers beside the request a fetch of yours is given, the request carrying none', async () => {
+    const { fetch: answer } = standIn();
+    const given: Array<Parameters<typeof globalThis.fetch>> = [];
+    const fetch: typeof globalThis.fetch = (input, init) => {
+      given.push([input, init]);
+      return answer(input, init);
+    };
+    const result = await new XipSign({ apiKey: KEY, fetch }).getEnvelope(ENVELOPE);
+
+    // Called as the runtime's fetch is: the call's own request, and an init whose headers are the
+    // request's with the key added, since an init's headers take the place of the request's.
+    expect(given).toHaveLength(1);
+    const [input, init] = given[0]!;
+    expect(input).toBe(result.request);
+    expect(result.request!.headers.get('Authorization')).toBeNull();
+    const headers = new Headers(init?.headers);
+    expect(headers.get('Authorization')).toBe(`Bearer ${KEY}`);
+    headers.delete('Authorization');
+    expect(entries(headers)).toEqual(entries(result.request!.headers));
   });
 
   it('is on nothing a refusal answers or throws', async () => {

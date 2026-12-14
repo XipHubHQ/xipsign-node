@@ -2,10 +2,10 @@
  * Where the key goes. `new XipSign()` takes an https base URL, or http on this machine only with a
  * fetch of the caller's own, since the runtime's fetch takes a proxy from the environment
  * (`NODE_USE_ENV_PROXY`) or from a dispatcher the host sets, for any address, and Node gives no
- * per-request way round one without a dependency. The key is added to a copy of each request to the
- * base URL's origin, as it goes to the fetch, so that no request a call hands back carries it. A
- * client sends with the one key `new XipSign()` took, so a call that gives a key of its own is
- * refused before it is sent.
+ * per-request way round one without a dependency. The key goes in the headers given beside each
+ * request to the base URL's origin as it goes to the fetch, which sends its own copy of the request
+ * with them, so that no request a call hands back carries it. A client sends with the one key
+ * `new XipSign()` took, so a call that gives a key of its own is refused before it is sent.
  */
 import type { ResolvedRequestOptions } from './client/client/index.js';
 import { MESSAGES } from './messages.js';
@@ -33,9 +33,13 @@ export function checkedBaseUrl(
 }
 
 /**
- * The fetch the client sends with: it sends a copy of each request, with the key on it where the
- * request goes to `base`'s origin and with no Authorization header where it goes anywhere else, by
- * the caller's fetch or else the runtime's.
+ * The fetch the client sends with: it gives each request as it came to the caller's fetch or else
+ * the runtime's, called as the runtime's is, `(request, init)`, with the request's own headers in
+ * `init`, the key added where the request goes to `base`'s origin and no Authorization header where
+ * it goes anywhere else. `init`'s headers take the place of the request's in the copy the fetch makes
+ * and sends. That copy follows the caller's signal through the client's request, which the client
+ * holds until the call settles: a copy made here would sit between the two, held by no one once this
+ * returns, and a garbage collection would cut the signal off from the request sent.
  */
 export function signingFetch(
   apiKey: string,
@@ -44,11 +48,13 @@ export function signingFetch(
 ): typeof globalThis.fetch {
   const authorization = `Bearer ${apiKey}`;
   return (input, init) => {
-    const request = new Request(input, init);
-    const headers = new Headers(request.headers);
-    if (new URL(request.url).origin === base.origin) headers.set('Authorization', authorization);
+    const url = new URL(input instanceof Request ? input.url : input);
+    const headers = new Headers(
+      init?.headers ?? (input instanceof Request ? input.headers : undefined),
+    );
+    if (url.origin === base.origin) headers.set('Authorization', authorization);
     else headers.delete('Authorization');
-    return (ownFetch ?? globalThis.fetch)(new Request(request, { headers }));
+    return (ownFetch ?? globalThis.fetch)(input, { ...init, headers });
   };
 }
 

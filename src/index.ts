@@ -29,8 +29,9 @@ export interface XipSignOptions {
    */
   baseUrl?: string;
   /**
-   * The fetch each request is sent with, the key on it: the runtime's own unless you give one. An
-   * http `baseUrl` needs one of yours.
+   * The fetch each request is sent with: the runtime's own unless you give one. It is called as the
+   * runtime's is, `(request, init)`, with the key in `init`'s headers. An http `baseUrl` needs one of
+   * yours.
    */
   fetch?: typeof fetch;
 }
