@@ -1,34 +1,13 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { API_VERSION, type ApiError, type CreateEnvelope, XipSign } from '../src/index.js';
 import { MESSAGES } from '../src/messages.js';
+import { apiDocument, operations, standIn } from './stand-in.js';
 
 /**
  * The client: each of its methods sends the request the API's document names, on the document's
  * server unless another is given, with the key as a bearer token and the version the SDK was
  * generated from.
  */
-
-interface ApiDocument {
-  info: { version: string };
-  servers: Array<{ url: string }>;
-  paths: Record<string, Record<string, { operationId: string }>>;
-}
-
-const apiDocument = JSON.parse(
-  readFileSync(new URL('../openapi.json', import.meta.url), 'utf8'),
-) as ApiDocument;
-
-const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
-
-/** Every operation the document names: its id, its method and its path. */
-const operations = Object.entries(apiDocument.paths).flatMap(([path, item]) =>
-  METHODS.filter((method) => item[method]).map((method) => ({
-    id: item[method]!.operationId,
-    method,
-    path,
-  })),
-);
 
 /** The envelope each call names. */
 const ENVELOPE = { path: { id: 'env_1' } };
@@ -100,19 +79,6 @@ const calls: Record<string, (xipsign: XipSign) => Promise<unknown>> = {
 /** The id each call names in its path: the template's for the call that sends from one. */
 const PATH_IDS: Record<string, string> = { createEnvelopeFromTemplate: TEMPLATE.path.id };
 
-/** A fetch that answers every request with `body` and `status`, keeping each request. */
-function standIn(status = 200, body: unknown = {}) {
-  const requests: Request[] = [];
-  const fetch: typeof globalThis.fetch = async (input, init) => {
-    requests.push(new Request(input, init));
-    return new Response(JSON.stringify(body), {
-      status,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  };
-  return { fetch, requests };
-}
-
 /** What `act` throws, or undefined where it throws nothing. */
 function thrownBy(act: () => unknown): unknown {
   try {
@@ -160,7 +126,7 @@ describe('new XipSign()', () => {
   });
 
   it('sends a call’s body as JSON, and its own headers beside the key and the version', async () => {
-    const { fetch, requests } = standIn(201);
+    const { fetch, requests } = standIn();
     await new XipSign({ apiKey: 'key-a', fetch }).createEnvelope({
       headers: { 'Idempotency-Key': 'create-1' },
       body: NEW_ENVELOPE,
@@ -188,7 +154,7 @@ describe('new XipSign()', () => {
   });
 
   it('answers a refusal as `error`, or throws it where the call asks', async () => {
-    const { fetch } = standIn(401, refusal);
+    const { fetch } = standIn({ status: 401, body: refusal });
     const xipsign = new XipSign({ apiKey: 'key-a', fetch });
 
     const { data, error, response } = await xipsign.getEnvelope(ENVELOPE);
@@ -205,12 +171,16 @@ describe('new XipSign()', () => {
 
     for (const operation of operations) {
       const { fetch, requests } = standIn();
-      await calls[operation.id]!(new XipSign({ apiKey: 'key-a', fetch }));
+      const { data, error } = (await calls[operation.id]!(
+        new XipSign({ apiKey: 'key-a', fetch }),
+      )) as { data: unknown; error: unknown };
       const path = operation.path.replace(/\{[^}]+\}/g, PATH_IDS[operation.id] ?? ENVELOPE.path.id);
 
       expect(requests).toHaveLength(1);
-      expect(requests[0]!.method).toBe(operation.method.toUpperCase());
+      expect(requests[0]!.method).toBe(operation.method);
       expect(new URL(requests[0]!.url).pathname).toBe(path);
+      expect(error).toBeUndefined();
+      expect(data).toEqual(operation.example);
     }
   });
 });

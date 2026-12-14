@@ -44,7 +44,7 @@
   },
   "packageManager": "pnpm@10.23.0",
   "scripts": {
-    "generate": "openapi-ts && node scripts/api-version.mjs",
+    "generate": "openapi-ts && node scripts/api-version.mjs && node scripts/answer-shapes.mjs",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",

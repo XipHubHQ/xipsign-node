@@ -32,7 +32,9 @@ const { data, error } = await xipsign.createEnvelope({
 });
 ```
 
-Each method is an operation of the API, named by its operation id, and answers `{ data, error }`.
+Each method is an operation of the API, named by its operation id, and answers `{ data, error }`,
+`error` being the API's refusal. It throws an `UnreadableAnswerError`, with the answer's `status`
+and `headers`, where the answer isn't the API's, and the runtime's own error where none came.
 
 ## Verify a webhook
 
