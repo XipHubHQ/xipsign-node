@@ -27,7 +27,7 @@ const { data, error } = await xipsign.createEnvelope({
       },
     ],
     recipients: [{ name: 'Jordan Reyes', email: 'jordan.reyes@example.com', role: 'signer' }],
-    expires_at: '2027-01-09T14:02:11.000Z',
+    expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
   },
 });
 ```
