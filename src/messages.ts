@@ -13,6 +13,9 @@ export const MESSAGES = {
     'An http baseUrl needs your own fetch: new XipSign({ apiKey, baseUrl, fetch }).',
   /** A call whose answer isn't the API's, such as a gateway's page or an empty body. */
   answerUnreadable: "The answer couldn't be read.",
+  /** A call whose path parameter is missing, empty, "." or "..", which would take it off its route. */
+  pathParameterMissing: (operation: string, name: string): string =>
+    `${operation} needs ${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}: ${operation}({ path: { ${name} } }).`,
   /** `verifyWebhook` with a request XipSign didn't sign with your secret. */
   webhookUnverified: "XipSign couldn't verify this webhook. Don't act on it.",
 } as const;
