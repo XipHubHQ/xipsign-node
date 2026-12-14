@@ -3,8 +3,11 @@
  * fetch of the caller's own, since the runtime's fetch takes a proxy from the environment
  * (`NODE_USE_ENV_PROXY`) or from a dispatcher the host sets, for any address, and Node gives no
  * per-request way round one without a dependency. The key is added to a copy of each request to the
- * base URL's origin, as it goes to the fetch, so that no request a call hands back carries it.
+ * base URL's origin, as it goes to the fetch, so that no request a call hands back carries it. A
+ * client sends with the one key `new XipSign()` took, so a call that gives a key of its own is
+ * refused before it is sent.
  */
+import type { ResolvedRequestOptions } from './client/client/index.js';
 import { MESSAGES } from './messages.js';
 
 /** A base URL's host that names this machine, as a URL writes it: 127.0.0.0/8, or ::1. */
@@ -50,12 +53,14 @@ export function signingFetch(
 }
 
 /**
- * The client's first request interceptor: takes any Authorization header a call gives off the
- * request the call hands back, so that it carries none; the key goes on the copy that is sent.
+ * The client's first request interceptor: refuses a call that gives a key of its own, by `auth`, a
+ * key or a function that gives one, or by an Authorization header among its own headers, rather
+ * than send it under the client's key. Nothing else puts an Authorization header on the request a
+ * call hands back: the key goes on the copy that is sent.
  */
-export function unsigned(request: Request): Request {
-  if (!request.headers.has('Authorization')) return request;
-  const headers = new Headers(request.headers);
-  headers.delete('Authorization');
-  return new Request(request, { headers });
+export function refuseCallKey(request: Request, options: ResolvedRequestOptions): Request {
+  if (options.auth !== undefined || request.headers.has('Authorization')) {
+    throw new TypeError(MESSAGES.callKeyRefused);
+  }
+  return request;
 }

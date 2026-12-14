@@ -5,7 +5,7 @@ import { client as documentClient } from './client/client.gen.js';
 import { XipSignApi } from './client/sdk.gen.js';
 import { MESSAGES } from './messages.js';
 import { checkPath } from './path-guard.js';
-import { checkedBaseUrl, signingFetch, unsigned } from './transport.js';
+import { checkedBaseUrl, refuseCallKey, signingFetch } from './transport.js';
 
 export { UnreadableAnswerError } from './answers.js';
 export { API_VERSION };
@@ -61,7 +61,7 @@ export class XipSign extends XipSignApi {
         parseAs: 'json',
       }),
     );
-    client.interceptors.request.use(unsigned);
+    client.interceptors.request.use(refuseCallKey);
     client.interceptors.request.use(checkPath);
     client.interceptors.response.use(checkAnswer);
     client.interceptors.error.use(keepRefusals);

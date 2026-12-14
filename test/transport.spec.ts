@@ -97,15 +97,34 @@ describe('the key', () => {
     expect(printed(new XipSign({ apiKey: KEY, fetch }))).not.toContain(KEY);
   });
 
-  it('takes the place of any Authorization a call gives, which the request handed back drops', async () => {
-    const { fetch, requests } = standIn();
-    const result = await new XipSign({ apiKey: KEY, fetch }).getEnvelope({
-      ...ENVELOPE,
-      headers: { Authorization: 'Bearer another' },
-    });
+  it('is the one a call goes with: a call that gives its own is refused, with nothing sent', async () => {
+    const own = `own-${'o'.repeat(40)}`;
+    const calls: Array<(xipsign: XipSign) => Promise<unknown>> = [
+      (xipsign) => xipsign.getEnvelope({ ...ENVELOPE, auth: own }),
+      (xipsign) => xipsign.getEnvelope({ ...ENVELOPE, auth: () => own }),
+      (xipsign) => xipsign.getEnvelope({ ...ENVELOPE, auth: async () => own }),
+      (xipsign) => xipsign.getEnvelope({ ...ENVELOPE, auth: '' }),
+      (xipsign) =>
+        xipsign.getEnvelope({ ...ENVELOPE, headers: { Authorization: `Bearer ${own}` } }),
+      (xipsign) => xipsign.getEnvelope({ ...ENVELOPE, headers: { authorization: own } }),
+      (xipsign) =>
+        xipsign.getEnvelope({
+          ...ENVELOPE,
+          headers: new Headers({ Authorization: `Bearer ${own}` }),
+        }),
+      (xipsign) => xipsign.listEnvelopes({ auth: own }),
+    ];
 
-    expect(requests[0]!.headers.get('Authorization')).toBe(`Bearer ${KEY}`);
-    expect(result.request!.headers.get('Authorization')).toBeNull();
+    for (const call of calls) {
+      const { fetch, requests } = standIn();
+      const error = await rejection(call(new XipSign({ apiKey: KEY, fetch })));
+
+      expect(error).toBeInstanceOf(TypeError);
+      expect((error as TypeError).message).toBe(MESSAGES.callKeyRefused);
+      expect(requests).toHaveLength(0);
+      expect(printed(error)).not.toContain(KEY);
+      expect(printed(error)).not.toContain(own);
+    }
   });
 
   it('goes to the base URL’s origin alone, on a copy of the request', async () => {
