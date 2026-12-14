@@ -7,7 +7,8 @@ import { standIn } from './stand-in.js';
 
 /**
  * Where the key goes: on the request sent to the base URL's origin alone, never on anything a call
- * answers or throws, and never over http but to this machine, by a fetch of the caller's own.
+ * answers or throws, and never over http but to this machine, by a fetch of the caller's own. A
+ * call whose answer is cut off rejects as the runtime gives it, with no key in what it throws.
  */
 
 /** A key made for the specs by repetition, so that it is no key's, and is found wherever it is printed. */
@@ -203,5 +204,63 @@ describe('the base URL', () => {
       ENVELOPE,
     );
     expect(requests[0]!.url).toBe('https://api.example.com/envelopes/env_1');
+  });
+});
+
+describe('an answer cut off after its headers', () => {
+  /** The start of an envelope, all of the body that arrives. */
+  const START = new TextEncoder().encode('{"id":"env_1",');
+
+  it('rejects with the error its body fails with', async () => {
+    const failure = new TypeError('terminated');
+    const fetch: typeof globalThis.fetch = async () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(START);
+          },
+          pull(controller) {
+            controller.error(failure);
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+
+    const error = await rejection(new XipSign({ apiKey: KEY, fetch }).getEnvelope(ENVELOPE));
+    expect(error).toBe(failure);
+    expect(printed(error)).not.toContain(KEY);
+  });
+
+  it('rejects with the reason of the caller’s signal, aborted while the body is read', async () => {
+    const abort = new AbortController();
+    // As the runtime's fetch does, the body fails with the reason of the signal of the request it
+    // is sent. The request is held whole, so that the signal it follows stays reachable.
+    const fetch: typeof globalThis.fetch = async (input, init) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(START);
+            request.signal.addEventListener(
+              'abort',
+              () => controller.error(request.signal.reason),
+              { once: true },
+            );
+          },
+          pull() {
+            // The body is read past what arrived: the caller gives up here.
+            abort.abort();
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    };
+
+    const error = await rejection(
+      new XipSign({ apiKey: KEY, fetch }).getEnvelope({ ...ENVELOPE, signal: abort.signal }),
+    );
+    expect(error).toBe(abort.signal.reason);
+    expect((error as DOMException).name).toBe('AbortError');
+    expect(printed(error)).not.toContain(KEY);
   });
 });

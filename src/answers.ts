@@ -4,7 +4,8 @@
  * (src/answer-shapes.gen.ts): the operation's answer where the call went through, and the API's
  * refusal where it didn't. Any other answer, such as a gateway's page, an empty body, two objects
  * or a refusal's look-alike, is an UnreadableAnswerError, which keeps the answer's status and
- * headers and none of its body.
+ * headers and none of its body. An answer whose body doesn't arrive whole, cut off or aborted by
+ * the caller's signal, rejects with the runtime's own error.
  */
 import { OPERATIONS, REFUSAL } from './answer-shapes.gen.js';
 import type { ResolvedRequestOptions } from './client/client/index.js';
@@ -33,9 +34,11 @@ export async function checkAnswer(
   options: ResolvedRequestOptions,
 ): Promise<Response> {
   const shape = response.ok ? OPERATIONS[`${options.method} ${options.url}`]?.answer : REFUSAL;
+  // Outside the try: a body that doesn't arrive whole rejects here as the runtime gives it.
+  const text = await response.clone().text();
   let body: unknown;
   try {
-    body = JSON.parse(await response.clone().text());
+    body = JSON.parse(text);
   } catch {
     throw new UnreadableAnswerError(response);
   }
@@ -45,8 +48,8 @@ export async function checkAnswer(
 
 /**
  * The client's error interceptor: keeps the API's refusal as the call's `error`, and throws
- * anything else, so that `error` is only ever the API's refusal. A failure to reach the API throws
- * as the runtime gives it.
+ * anything else, so that `error` is only ever the API's refusal. A failure to reach the API, or to
+ * read the whole of its answer, throws as the runtime gives it.
  */
 export function keepRefusals(error: unknown): unknown {
   if (fits(REFUSAL, error)) return error;
