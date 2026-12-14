@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { ConvertDocumentData, ConvertDocumentErrors, ConvertDocumentResponses, CreateDraftData, CreateDraftErrors, CreateDraftResponses, CreateEnvelopeData, CreateEnvelopeErrors, CreateEnvelopeFromTemplateData, CreateEnvelopeFromTemplateErrors, CreateEnvelopeFromTemplateResponses, CreateEnvelopeResponses, CreateSigningSessionData, CreateSigningSessionErrors, CreateSigningSessionResponses, GetEnvelopeData, GetEnvelopeErrors, GetEnvelopeResponses, GetSealedCopyData, GetSealedCopyErrors, GetSealedCopyResponses, VoidEnvelopeData, VoidEnvelopeErrors, VoidEnvelopeResponses } from './types.gen.js';
+import type { ConvertDocumentData, ConvertDocumentErrors, ConvertDocumentResponses, CreateDraftData, CreateDraftErrors, CreateDraftResponses, CreateEnvelopeData, CreateEnvelopeErrors, CreateEnvelopeFromTemplateData, CreateEnvelopeFromTemplateErrors, CreateEnvelopeFromTemplateResponses, CreateEnvelopeResponses, CreateSigningSessionData, CreateSigningSessionErrors, CreateSigningSessionResponses, GetEnvelopeData, GetEnvelopeErrors, GetEnvelopeResponses, GetSealedCopyData, GetSealedCopyErrors, GetSealedCopyResponses, ListEnvelopesData, ListEnvelopesErrors, ListEnvelopesResponses, SearchEnvelopesData, SearchEnvelopesErrors, SearchEnvelopesResponses, VoidEnvelopeData, VoidEnvelopeErrors, VoidEnvelopeResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -58,6 +58,19 @@ export class XipSignApi extends HeyApiClient {
     }
     
     /**
+     * List envelopes
+     *
+     * Lists the envelopes of the key's org and environment. Newest first, 20 a page where limit is not sent. starting_after takes a page's next_cursor and ending_before its previous_cursor, with the same state and search.
+     */
+    public listEnvelopes<ThrowOnError extends boolean = false>(options?: Options<ListEnvelopesData, ThrowOnError>): RequestResult<ListEnvelopesResponses, ListEnvelopesErrors, ThrowOnError> {
+        return (options?.client ?? this.client).get<ListEnvelopesResponses, ListEnvelopesErrors, ThrowOnError>({
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/envelopes',
+            ...options
+        });
+    }
+    
+    /**
      * Create an envelope
      *
      * The document is at most 25 MiB, which the request holds as base64. XipSign keeps its own copy of the document, which the signer is shown and which is sealed: the envelope's documents give that copy's size_bytes and sha256. A document is at most 2000 pages. One XipSign does not take answers invalid_request, whose details give its place as document and a reason: unreadable, signed, too_many_pages. An org's envelopes are limited, and so are those to one recipient's address: past a limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id.
@@ -66,6 +79,23 @@ export class XipSignApi extends HeyApiClient {
         return (options.client ?? this.client).post<CreateEnvelopeResponses, CreateEnvelopeErrors, ThrowOnError>({
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/envelopes',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Search envelopes
+     *
+     * Finds the envelopes of the key's org and environment whose title, or a recipient's name or email address, holds q, in any case. Newest first, 20 a page where limit is not sent. starting_after takes a page's next_cursor and ending_before its previous_cursor, with the same state and search.
+     */
+    public searchEnvelopes<ThrowOnError extends boolean = false>(options: Options<SearchEnvelopesData, ThrowOnError>): RequestResult<SearchEnvelopesResponses, SearchEnvelopesErrors, ThrowOnError> {
+        return (options.client ?? this.client).post<SearchEnvelopesResponses, SearchEnvelopesErrors, ThrowOnError>({
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/envelopes/search',
             ...options,
             headers: {
                 'Content-Type': 'application/json',
@@ -167,7 +197,7 @@ export class XipSignApi extends HeyApiClient {
     /**
      * Create a draft
      *
-     * Reads each document from its url once and keeps it: an https link on a host this deployment reads documents from, answering 200 with a PDF of at most 25 MiB whose SHA-256 is sha256. XipSign keeps its own copy of the document, which the signer is shown and which is sealed: the envelope's documents give that copy's size_bytes and sha256. A document is at most 2000 pages. One XipSign does not take answers invalid_request, whose details give its place as document and a reason: unreadable, signed, too_many_pages. Send the person to prepare_url, which opens the draft in the web app for sender_email, signed in and a member of the key's org: the first time before expires_at, and for that person alone after. The envelope they send has the draft's id and the key's mode, so getEnvelope and getSealedCopy read it and the org's webhooks of that mode are told of it. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id, prepare_url null.
+     * Reads each document from its url once and keeps it: an https link on a public host, answering 200 with a PDF of at most 25 MiB whose SHA-256 is sha256. XipSign keeps its own copy of the document, which the signer is shown and which is sealed: the envelope's documents give that copy's size_bytes and sha256. A document is at most 2000 pages. One XipSign does not take answers invalid_request, whose details give its place as document and a reason: unreadable, signed, too_many_pages. Send the person to prepare_url, which opens the draft in the web app for sender_email, signed in and a member of the key's org: the first time before expires_at, and for that person alone after. The envelope they send has the draft's id and the key's mode, so getEnvelope and getSealedCopy read it and the org's webhooks of that mode are told of it. An org's drafts are limited: past the limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id, prepare_url null.
      */
     public createDraft<ThrowOnError extends boolean = false>(options: Options<CreateDraftData, ThrowOnError>): RequestResult<CreateDraftResponses, CreateDraftErrors, ThrowOnError> {
         return (options.client ?? this.client).post<CreateDraftResponses, CreateDraftErrors, ThrowOnError>({

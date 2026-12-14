@@ -54,6 +54,8 @@ const NEW_ENVELOPE: CreateEnvelope = {
 const calls: Record<string, (xipsign: XipSign) => Promise<unknown>> = {
   createEnvelope: (xipsign) =>
     xipsign.createEnvelope({ headers: { 'Idempotency-Key': 'create-1' }, body: NEW_ENVELOPE }),
+  listEnvelopes: (xipsign) => xipsign.listEnvelopes({ query: { state: 'waiting', limit: 20 } }),
+  searchEnvelopes: (xipsign) => xipsign.searchEnvelopes({ body: { q: 'Alder Court' } }),
   getEnvelope: (xipsign) => xipsign.getEnvelope(ENVELOPE),
   getSealedCopy: (xipsign) => xipsign.getSealedCopy(ENVELOPE),
   voidEnvelope: (xipsign) =>
