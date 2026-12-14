@@ -34,6 +34,16 @@ async function rejection(call: Promise<unknown>): Promise<unknown> {
   );
 }
 
+/** What `act` throws, or undefined where it throws nothing. */
+function thrownBy(act: () => unknown): unknown {
+  try {
+    act();
+  } catch (error) {
+    return error;
+  }
+  return undefined;
+}
+
 describe('the key', () => {
   it('goes on the request sent, and on nothing a call answers', async () => {
     const { fetch, requests } = standIn();
@@ -136,15 +146,12 @@ describe('the base URL', () => {
         { apiKey: KEY, baseUrl },
         { apiKey: KEY, baseUrl, fetch },
       ]) {
-        let error: unknown;
-        try {
-          new XipSign(options);
-        } catch (thrown) {
-          error = thrown;
-        }
+        const error = thrownBy(() => new XipSign(options));
+
         expect(error).toBeInstanceOf(TypeError);
         expect((error as TypeError).message).toBe(MESSAGES.baseUrlNotHttps);
         expect((error as TypeError).cause).toBeUndefined();
+        expect(printed(error)).not.toContain(KEY);
       }
     }
   });
@@ -156,9 +163,10 @@ describe('the base URL', () => {
       'http://127.10.20.30',
       'http://[::1]:4010',
     ]) {
-      expect(() => new XipSign({ apiKey: KEY, baseUrl })).toThrow(
-        new TypeError(MESSAGES.baseUrlNeedsFetch),
-      );
+      const needsFetch = thrownBy(() => new XipSign({ apiKey: KEY, baseUrl }));
+      expect(needsFetch).toBeInstanceOf(TypeError);
+      expect((needsFetch as TypeError).message).toBe(MESSAGES.baseUrlNeedsFetch);
+      expect(printed(needsFetch)).not.toContain(KEY);
 
       const { fetch, requests } = standIn();
       const { error } = await new XipSign({ apiKey: KEY, baseUrl, fetch }).getEnvelope(ENVELOPE);
