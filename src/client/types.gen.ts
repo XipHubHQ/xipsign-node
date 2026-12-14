@@ -138,6 +138,30 @@ export type Envelope = {
     }>;
 };
 
+export type SearchEnvelopes = {
+    q: string;
+    state?: 'waiting' | 'completed' | 'declined' | 'expired' | 'canceled';
+    starting_after?: string;
+    ending_before?: string;
+    limit?: number;
+};
+
+export type EnvelopePage = {
+    data: Array<{
+        id: string;
+        title: string;
+        status: 'sent' | 'signed' | 'completed' | 'expired' | 'voided' | 'declined';
+        recipients: Array<string>;
+        waiting_on: Array<string>;
+        declined_by: string | null;
+        updated_at: string;
+        state: 'waiting' | 'completed' | 'declined' | 'expired' | 'canceled';
+    }>;
+    has_more: boolean;
+    next_cursor: string | null;
+    previous_cursor: string | null;
+};
+
 export type EnvelopeVoided = {
     id: string;
     status: 'voided';
@@ -248,7 +272,7 @@ export type DraftCreated = {
 
 export type ApiError = {
     error: {
-        code: 'invalid_request' | 'unauthorized' | 'forbidden' | 'not_found' | 'conflict' | 'link_invalid' | 'link_used' | 'already_signed' | 'not_your_turn' | 'envelope_expired' | 'envelope_closed' | 'signature_required' | 'mark_invalid' | 'field_value_required' | 'field_entry_invalid' | 'envelope_payment_required' | 'version_invalid' | 'sign_in_unavailable' | 'idempotency_key_missing' | 'idempotency_key_in_use' | 'idempotency_key_reused' | 'rate_limit_exceeded' | 'service_unavailable' | 'request_timeout' | 'code_required' | 'code_invalid' | 'code_closed' | 'document_not_convertible' | 'webhook_url_refused' | 'document_url_refused' | 'document_unavailable' | 'document_mismatch' | 'origin_refused' | 'org_changed' | 'internal';
+        code: 'invalid_request' | 'parameter_unknown' | 'unauthorized' | 'forbidden' | 'not_found' | 'conflict' | 'link_invalid' | 'link_used' | 'already_signed' | 'not_your_turn' | 'envelope_expired' | 'envelope_closed' | 'signature_required' | 'mark_invalid' | 'field_value_required' | 'field_entry_invalid' | 'envelope_payment_required' | 'version_invalid' | 'cursor_invalid' | 'sign_in_unavailable' | 'idempotency_key_missing' | 'idempotency_key_in_use' | 'idempotency_key_reused' | 'rate_limit_exceeded' | 'service_unavailable' | 'request_timeout' | 'code_required' | 'code_invalid' | 'code_closed' | 'document_not_convertible' | 'webhook_url_refused' | 'document_url_refused' | 'document_unavailable' | 'document_mismatch' | 'origin_refused' | 'org_changed' | 'internal';
         message: string;
         details?: unknown;
         request_id: string;
@@ -265,6 +289,58 @@ export type IdempotencyKey = string;
  * A released version of the API; the org's own when none is sent.
  */
 export type XipVersion = '2026-09-26';
+
+export type ListEnvelopesData = {
+    body?: never;
+    headers?: {
+        /**
+         * A released version of the API; the org's own when none is sent.
+         */
+        'Xip-Version'?: '2026-09-26';
+    };
+    path?: never;
+    query?: {
+        state?: 'waiting' | 'completed' | 'declined' | 'expired' | 'canceled';
+        starting_after?: string;
+        ending_before?: string;
+        limit?: number;
+    };
+    url: '/envelopes';
+};
+
+export type ListEnvelopesErrors = {
+    /**
+     * `invalid_request`, `parameter_unknown`, `cursor_invalid` or `version_invalid`.
+     */
+    400: ApiError;
+    /**
+     * `unauthorized`.
+     */
+    401: ApiError;
+    /**
+     * `rate_limit_exceeded`.
+     */
+    429: ApiError;
+    /**
+     * `internal`.
+     */
+    500: ApiError;
+    /**
+     * `service_unavailable`.
+     */
+    503: ApiError;
+};
+
+export type ListEnvelopesError = ListEnvelopesErrors[keyof ListEnvelopesErrors];
+
+export type ListEnvelopesResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopePage;
+};
+
+export type ListEnvelopesResponse = ListEnvelopesResponses[keyof ListEnvelopesResponses];
 
 export type CreateEnvelopeData = {
     body: CreateEnvelope;
@@ -285,7 +361,7 @@ export type CreateEnvelopeData = {
 
 export type CreateEnvelopeErrors = {
     /**
-     * `invalid_request`, `idempotency_key_missing` or `version_invalid`.
+     * `invalid_request`, `parameter_unknown`, `idempotency_key_missing` or `version_invalid`.
      */
     400: ApiError;
     /**
@@ -337,6 +413,61 @@ export type CreateEnvelopeResponses = {
 
 export type CreateEnvelopeResponse = CreateEnvelopeResponses[keyof CreateEnvelopeResponses];
 
+export type SearchEnvelopesData = {
+    body: SearchEnvelopes;
+    headers?: {
+        /**
+         * A released version of the API; the org's own when none is sent.
+         */
+        'Xip-Version'?: '2026-09-26';
+    };
+    path?: never;
+    query?: never;
+    url: '/envelopes/search';
+};
+
+export type SearchEnvelopesErrors = {
+    /**
+     * `invalid_request`, `parameter_unknown`, `cursor_invalid` or `version_invalid`.
+     */
+    400: ApiError;
+    /**
+     * `unauthorized`.
+     */
+    401: ApiError;
+    /**
+     * `invalid_request`.
+     */
+    413: ApiError;
+    /**
+     * `invalid_request`.
+     */
+    415: ApiError;
+    /**
+     * `rate_limit_exceeded`.
+     */
+    429: ApiError;
+    /**
+     * `internal`.
+     */
+    500: ApiError;
+    /**
+     * `service_unavailable`.
+     */
+    503: ApiError;
+};
+
+export type SearchEnvelopesError = SearchEnvelopesErrors[keyof SearchEnvelopesErrors];
+
+export type SearchEnvelopesResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopePage;
+};
+
+export type SearchEnvelopesResponse = SearchEnvelopesResponses[keyof SearchEnvelopesResponses];
+
 export type GetEnvelopeData = {
     body?: never;
     headers?: {
@@ -354,7 +485,7 @@ export type GetEnvelopeData = {
 
 export type GetEnvelopeErrors = {
     /**
-     * `invalid_request` or `version_invalid`.
+     * `invalid_request`, `parameter_unknown` or `version_invalid`.
      */
     400: ApiError;
     /**
@@ -407,7 +538,7 @@ export type GetSealedCopyData = {
 
 export type GetSealedCopyErrors = {
     /**
-     * `invalid_request` or `version_invalid`.
+     * `invalid_request`, `parameter_unknown` or `version_invalid`.
      */
     400: ApiError;
     /**
@@ -468,7 +599,7 @@ export type VoidEnvelopeData = {
 
 export type VoidEnvelopeErrors = {
     /**
-     * `invalid_request`, `idempotency_key_missing` or `version_invalid`.
+     * `invalid_request`, `parameter_unknown`, `idempotency_key_missing` or `version_invalid`.
      */
     400: ApiError;
     /**
@@ -527,7 +658,7 @@ export type ConvertDocumentData = {
 
 export type ConvertDocumentErrors = {
     /**
-     * `invalid_request` or `version_invalid`.
+     * `invalid_request`, `parameter_unknown` or `version_invalid`.
      */
     400: ApiError;
     /**
@@ -596,7 +727,7 @@ export type CreateSigningSessionData = {
 
 export type CreateSigningSessionErrors = {
     /**
-     * `invalid_request`, `idempotency_key_missing` or `version_invalid`.
+     * `invalid_request`, `parameter_unknown`, `idempotency_key_missing` or `version_invalid`.
      */
     400: ApiError;
     /**
@@ -669,7 +800,7 @@ export type CreateEnvelopeFromTemplateData = {
 
 export type CreateEnvelopeFromTemplateErrors = {
     /**
-     * `invalid_request`, `idempotency_key_missing` or `version_invalid`.
+     * `invalid_request`, `parameter_unknown`, `idempotency_key_missing` or `version_invalid`.
      */
     400: ApiError;
     /**
@@ -740,7 +871,7 @@ export type CreateDraftData = {
 
 export type CreateDraftErrors = {
     /**
-     * `invalid_request`, `idempotency_key_missing` or `version_invalid`.
+     * `invalid_request`, `parameter_unknown`, `idempotency_key_missing` or `version_invalid`.
      */
     400: ApiError;
     /**

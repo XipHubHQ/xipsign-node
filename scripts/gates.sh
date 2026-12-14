@@ -5,7 +5,7 @@ set -eu
 cd "$(dirname "$0")/.."
 
 pnpm generate
-generated=$(git status --porcelain -- src/client src/api-version.gen.ts)
+generated=$(git status --porcelain -- src/client src/api-version.gen.ts src/answer-shapes.gen.ts)
 if [ -n "$generated" ]; then
   echo "The SDK differs from what openapi.json generates: run pnpm generate and commit it." >&2
   echo "$generated" >&2

@@ -1,4 +1,5 @@
 src/client/
 src/api-version.gen.ts
+src/answer-shapes.gen.ts
 openapi.json
 pnpm-lock.yaml

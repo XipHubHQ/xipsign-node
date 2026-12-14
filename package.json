@@ -1,6 +1,6 @@
 {
   "name": "@xiphub/xipsign-sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "XipSign's API for TypeScript and JavaScript, generated from its OpenAPI document, and a check that each webhook came from XipSign.",
   "keywords": [
     "xipsign",
@@ -44,7 +44,7 @@
   },
   "packageManager": "pnpm@10.23.0",
   "scripts": {
-    "generate": "openapi-ts && node scripts/api-version.mjs",
+    "generate": "openapi-ts && node scripts/api-version.mjs && node scripts/answer-shapes.mjs",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",

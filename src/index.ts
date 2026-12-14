@@ -1,9 +1,13 @@
+import { checkAnswer, keepRefusals } from './answers.js';
 import { API_VERSION } from './api-version.gen.js';
 import { createClient, createConfig } from './client/client/index.js';
 import { client as documentClient } from './client/client.gen.js';
 import { XipSignApi } from './client/sdk.gen.js';
 import { MESSAGES } from './messages.js';
+import { checkPath } from './path-guard.js';
+import { checkedBaseUrl, refuseCallKey, signingFetch } from './transport.js';
 
+export { UnreadableAnswerError } from './answers.js';
 export { API_VERSION };
 export type * from './client/types.gen.js';
 export { WEBHOOK_TOLERANCE_SECONDS } from './config.js';
@@ -19,17 +23,26 @@ export {
 export interface XipSignOptions {
   /** Your API key, made in the developer console. Keep it on your server. */
   apiKey: string;
-  /** Where the API answers: `https://api.xipsign.com` unless you name another. */
+  /**
+   * Where the API answers: `https://api.xipsign.com` unless you name another. It is an https
+   * address, or http on this machine, `localhost`, `127.0.0.0/8` or `[::1]`, with your own `fetch`.
+   */
   baseUrl?: string;
-  /** The fetch each request is sent with: the runtime's own unless you give one. */
+  /**
+   * The fetch each request is sent with: the runtime's own unless you give one. It is called as the
+   * runtime's is, `(request, init)`, with the key in `init`'s headers. An http `baseUrl` needs one of
+   * yours.
+   */
   fetch?: typeof fetch;
 }
 
 /**
  * XipSign's API, one method for each operation its document names, each named by its operation
  * id. Each request carries your key and the version of the API this SDK was generated from,
- * `API_VERSION`. A method answers `{ data, error }`: `data` where the call went through, and
- * `error`, the API's error, where it didn't.
+ * `API_VERSION`, and nothing a method answers or throws carries the key. A method answers
+ * `{ data, error }`: `data` where the call went through, and `error`, the API's refusal, where it
+ * didn't. It throws an `UnreadableAnswerError` where the answer isn't the API's, and the runtime's
+ * own error where no answer came.
  *
  * ```ts
  * const xipsign = new XipSign({ apiKey: process.env.XIPSIGN_KEY! });
@@ -39,16 +52,21 @@ export interface XipSignOptions {
 export class XipSign extends XipSignApi {
   constructor(options: XipSignOptions) {
     if (!sendable(options?.apiKey)) throw new TypeError(MESSAGES.apiKeyMissing);
-    super({
-      client: createClient(
-        createConfig({
-          auth: options.apiKey,
-          baseUrl: options.baseUrl ?? documentClient.getConfig().baseUrl,
-          fetch: options.fetch,
-          headers: { 'Xip-Version': API_VERSION },
-        }),
-      ),
-    });
+    const baseUrl = options.baseUrl ?? documentClient.getConfig().baseUrl;
+    const client = createClient(
+      createConfig({
+        baseUrl,
+        fetch: signingFetch(options.apiKey, checkedBaseUrl(baseUrl, options.fetch), options.fetch),
+        headers: { 'Xip-Version': API_VERSION },
+        // An answer is read as JSON whatever its Content-Type says, once checkAnswer has found it the API's.
+        parseAs: 'json',
+      }),
+    );
+    client.interceptors.request.use(refuseCallKey);
+    client.interceptors.request.use(checkPath);
+    client.interceptors.response.use(checkAnswer);
+    client.interceptors.error.use(keepRefusals);
+    super({ client });
   }
 }
 

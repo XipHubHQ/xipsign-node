@@ -3,6 +3,12 @@
 XipSign's API for TypeScript and JavaScript, generated from its OpenAPI document, and a check that
 each webhook came from XipSign.
 
+## Install
+
+```sh
+npm install @xiphub/xipsign-sdk
+```
+
 ## Send a document
 
 Make a key in the [developer console](https://developer.xipsign.com/console/keys), then:
@@ -27,12 +33,14 @@ const { data, error } = await xipsign.createEnvelope({
       },
     ],
     recipients: [{ name: 'Jordan Reyes', email: 'jordan.reyes@example.com', role: 'signer' }],
-    expires_at: '2027-01-09T14:02:11.000Z',
+    expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
   },
 });
 ```
 
-Each method is an operation of the API, named by its operation id, and answers `{ data, error }`.
+Each method is an operation of the API, named by its operation id, and answers `{ data, error }`,
+`error` being the API's refusal. It throws an `UnreadableAnswerError`, with the answer's `status`
+and `headers`, where the answer isn't the API's, and the runtime's own error where none came.
 
 ## Verify a webhook
 

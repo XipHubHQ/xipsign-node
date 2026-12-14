@@ -89,7 +89,7 @@
             }
           },
           "400": {
-            "description": "`invalid_request`, `idempotency_key_missing` or `version_invalid`.",
+            "description": "`invalid_request`, `parameter_unknown`, `idempotency_key_missing` or `version_invalid`.",
             "headers": {
               "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
               "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
@@ -150,6 +150,256 @@
           },
           "422": {
             "description": "`envelope_payment_required` or `idempotency_key_reused`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+              "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+              "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" },
+              "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "500": {
+            "description": "`internal`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "`service_unavailable`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listEnvelopes",
+        "summary": "List envelopes",
+        "description": "Lists the envelopes of the key's org and environment. Newest first, 20 a page where limit is not sent. starting_after takes a page's next_cursor and ending_before its previous_cursor, with the same state and search.",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["waiting", "completed", "declined", "expired", "canceled"]
+            }
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 }
+          },
+          {
+            "name": "ending_before",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "default": 20, "type": "integer", "minimum": 1, "maximum": 100 }
+          },
+          { "$ref": "#/components/parameters/XipVersion" }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+              "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+              "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/EnvelopePage" },
+                "example": {
+                  "data": [
+                    {
+                      "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAB",
+                      "title": "Closing agreement, 12 Alder Court",
+                      "status": "completed",
+                      "recipients": ["Jordan Reyes"],
+                      "waiting_on": [],
+                      "declined_by": null,
+                      "updated_at": "2026-12-10T21:12:16.000Z",
+                      "state": "completed"
+                    }
+                  ],
+                  "has_more": false,
+                  "next_cursor": null,
+                  "previous_cursor": "WyIwMUpGOFE0WkszTTdUMlY5VzVYMVlIMFJBQiJd"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`, `parameter_unknown`, `cursor_invalid` or `version_invalid`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+              "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+              "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" },
+              "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "500": {
+            "description": "`internal`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "`service_unavailable`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/envelopes/search": {
+      "post": {
+        "operationId": "searchEnvelopes",
+        "summary": "Search envelopes",
+        "description": "Finds the envelopes of the key's org and environment whose title, or a recipient's name or email address, holds q, in any case. Newest first, 20 a page where limit is not sent. starting_after takes a page's next_cursor and ending_before its previous_cursor, with the same state and search.",
+        "parameters": [{ "$ref": "#/components/parameters/XipVersion" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SearchEnvelopes" },
+              "example": { "q": "Jordan", "state": "completed", "limit": 20 }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+              "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+              "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/EnvelopePage" },
+                "example": {
+                  "data": [
+                    {
+                      "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAB",
+                      "title": "Closing agreement, 12 Alder Court",
+                      "status": "completed",
+                      "recipients": ["Jordan Reyes"],
+                      "waiting_on": [],
+                      "declined_by": null,
+                      "updated_at": "2026-12-10T21:12:16.000Z",
+                      "state": "completed"
+                    }
+                  ],
+                  "has_more": false,
+                  "next_cursor": null,
+                  "previous_cursor": "WyIwMUpGOFE0WkszTTdUMlY5VzVYMVlIMFJBQiJd"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`, `parameter_unknown`, `cursor_invalid` or `version_invalid`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "413": {
+            "description": "`invalid_request`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "415": {
+            "description": "`invalid_request`.",
             "headers": {
               "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
               "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
@@ -264,7 +514,7 @@
             }
           },
           "400": {
-            "description": "`invalid_request` or `version_invalid`.",
+            "description": "`invalid_request`, `parameter_unknown` or `version_invalid`.",
             "headers": {
               "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
               "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
@@ -370,7 +620,7 @@
             }
           },
           "400": {
-            "description": "`invalid_request` or `version_invalid`.",
+            "description": "`invalid_request`, `parameter_unknown` or `version_invalid`.",
             "headers": {
               "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
               "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
@@ -485,7 +735,7 @@
             }
           },
           "400": {
-            "description": "`invalid_request`, `idempotency_key_missing` or `version_invalid`.",
+            "description": "`invalid_request`, `parameter_unknown`, `idempotency_key_missing` or `version_invalid`.",
             "headers": {
               "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
               "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
@@ -609,7 +859,7 @@
             }
           },
           "400": {
-            "description": "`invalid_request` or `version_invalid`.",
+            "description": "`invalid_request`, `parameter_unknown` or `version_invalid`.",
             "headers": {
               "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
               "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
@@ -759,7 +1009,7 @@
             }
           },
           "400": {
-            "description": "`invalid_request`, `idempotency_key_missing` or `version_invalid`.",
+            "description": "`invalid_request`, `parameter_unknown`, `idempotency_key_missing` or `version_invalid`.",
             "headers": {
               "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
               "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
@@ -936,7 +1186,7 @@
             }
           },
           "400": {
-            "description": "`invalid_request`, `idempotency_key_missing` or `version_invalid`.",
+            "description": "`invalid_request`, `parameter_unknown`, `idempotency_key_missing` or `version_invalid`.",
             "headers": {
               "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
               "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
@@ -1047,7 +1297,7 @@
       "post": {
         "operationId": "createDraft",
         "summary": "Create a draft",
-        "description": "Reads each document from its url once and keeps it: an https link on a host this deployment reads documents from, answering 200 with a PDF of at most 25 MiB whose SHA-256 is sha256. XipSign keeps its own copy of the document, which the signer is shown and which is sealed: the envelope's documents give that copy's size_bytes and sha256. A document is at most 2000 pages. One XipSign does not take answers invalid_request, whose details give its place as document and a reason: unreadable, signed, too_many_pages. Send the person to prepare_url, which opens the draft in the web app for sender_email, signed in and a member of the key's org: the first time before expires_at, and for that person alone after. The envelope they send has the draft's id and the key's mode, so getEnvelope and getSealedCopy read it and the org's webhooks of that mode are told of it. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id, prepare_url null.",
+        "description": "Reads each document from its url once and keeps it: an https link on a public host, answering 200 with a PDF of at most 25 MiB whose SHA-256 is sha256. XipSign keeps its own copy of the document, which the signer is shown and which is sealed: the envelope's documents give that copy's size_bytes and sha256. A document is at most 2000 pages. One XipSign does not take answers invalid_request, whose details give its place as document and a reason: unreadable, signed, too_many_pages. Send the person to prepare_url, which opens the draft in the web app for sender_email, signed in and a member of the key's org: the first time before expires_at, and for that person alone after. The envelope they send has the draft's id and the key's mode, so getEnvelope and getSealedCopy read it and the org's webhooks of that mode are told of it. An org's drafts are limited: past the limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id, prepare_url null.",
         "parameters": [
           { "$ref": "#/components/parameters/IdempotencyKey" },
           { "$ref": "#/components/parameters/XipVersion" }
@@ -1093,7 +1343,7 @@
             }
           },
           "400": {
-            "description": "`invalid_request`, `idempotency_key_missing` or `version_invalid`.",
+            "description": "`invalid_request`, `parameter_unknown`, `idempotency_key_missing` or `version_invalid`.",
             "headers": {
               "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
               "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
@@ -1501,7 +1751,8 @@
                   "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$"
                 }
               },
-              "required": ["name", "content_type", "content_base64"]
+              "required": ["name", "content_type", "content_base64"],
+              "additionalProperties": false
             }
           },
           "recipients": {
@@ -1519,7 +1770,8 @@
                 },
                 "role": { "default": "signer", "type": "string", "enum": ["signer", "copy"] }
               },
-              "required": ["name", "email"]
+              "required": ["name", "email"],
+              "additionalProperties": false
             }
           },
           "routing": { "default": "in_order", "type": "string", "enum": ["in_order", "at_once"] },
@@ -1549,7 +1801,17 @@
                     "width": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
                     "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
                   },
-                  "required": ["kind", "recipient", "document", "page", "x", "y", "width", "height"]
+                  "required": [
+                    "kind",
+                    "recipient",
+                    "document",
+                    "page",
+                    "x",
+                    "y",
+                    "width",
+                    "height"
+                  ],
+                  "additionalProperties": false
                 },
                 {
                   "type": "object",
@@ -1571,7 +1833,17 @@
                     "width": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
                     "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
                   },
-                  "required": ["kind", "recipient", "document", "page", "x", "y", "width", "height"]
+                  "required": [
+                    "kind",
+                    "recipient",
+                    "document",
+                    "page",
+                    "x",
+                    "y",
+                    "width",
+                    "height"
+                  ],
+                  "additionalProperties": false
                 },
                 {
                   "type": "object",
@@ -1593,7 +1865,17 @@
                     "width": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
                     "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
                   },
-                  "required": ["kind", "recipient", "document", "page", "x", "y", "width", "height"]
+                  "required": [
+                    "kind",
+                    "recipient",
+                    "document",
+                    "page",
+                    "x",
+                    "y",
+                    "width",
+                    "height"
+                  ],
+                  "additionalProperties": false
                 },
                 {
                   "type": "object",
@@ -1615,7 +1897,17 @@
                     "width": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
                     "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
                   },
-                  "required": ["kind", "recipient", "document", "page", "x", "y", "width", "height"]
+                  "required": [
+                    "kind",
+                    "recipient",
+                    "document",
+                    "page",
+                    "x",
+                    "y",
+                    "width",
+                    "height"
+                  ],
+                  "additionalProperties": false
                 },
                 {
                   "type": "object",
@@ -1638,7 +1930,17 @@
                     "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
                     "value": { "type": "string", "minLength": 1, "maxLength": 1000 }
                   },
-                  "required": ["kind", "recipient", "document", "page", "x", "y", "width", "height"]
+                  "required": [
+                    "kind",
+                    "recipient",
+                    "document",
+                    "page",
+                    "x",
+                    "y",
+                    "width",
+                    "height"
+                  ],
+                  "additionalProperties": false
                 },
                 {
                   "type": "object",
@@ -1661,7 +1963,17 @@
                     "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
                     "value": { "type": "boolean" }
                   },
-                  "required": ["kind", "recipient", "document", "page", "x", "y", "width", "height"]
+                  "required": [
+                    "kind",
+                    "recipient",
+                    "document",
+                    "page",
+                    "x",
+                    "y",
+                    "width",
+                    "height"
+                  ],
+                  "additionalProperties": false
                 }
               ]
             }
@@ -1672,7 +1984,8 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           }
         },
-        "required": ["title", "documents", "recipients", "expires_at"]
+        "required": ["title", "documents", "recipients", "expires_at"],
+        "additionalProperties": false
       },
       "EnvelopeCreated": {
         "type": "object",
@@ -1885,6 +2198,68 @@
         ],
         "additionalProperties": false
       },
+      "SearchEnvelopes": {
+        "type": "object",
+        "properties": {
+          "q": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "state": {
+            "type": "string",
+            "enum": ["waiting", "completed", "declined", "expired", "canceled"]
+          },
+          "starting_after": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "ending_before": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "limit": { "default": 20, "type": "integer", "minimum": 1, "maximum": 100 }
+        },
+        "required": ["q"],
+        "additionalProperties": false
+      },
+      "EnvelopePage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                "title": { "type": "string" },
+                "status": {
+                  "type": "string",
+                  "enum": ["sent", "signed", "completed", "expired", "voided", "declined"]
+                },
+                "recipients": { "type": "array", "items": { "type": "string" } },
+                "waiting_on": { "type": "array", "items": { "type": "string" } },
+                "declined_by": { "type": ["string", "null"] },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["waiting", "completed", "declined", "expired", "canceled"]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "status",
+                "recipients",
+                "waiting_on",
+                "declined_by",
+                "updated_at",
+                "state"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "has_more": { "type": "boolean" },
+          "next_cursor": { "type": ["string", "null"] },
+          "previous_cursor": { "type": ["string", "null"] }
+        },
+        "required": ["data", "has_more", "next_cursor", "previous_cursor"],
+        "additionalProperties": false
+      },
       "EnvelopeVoided": {
         "type": "object",
         "properties": {
@@ -1931,7 +2306,8 @@
             "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$"
           }
         },
-        "required": ["name", "content_base64"]
+        "required": ["name", "content_base64"],
+        "additionalProperties": false
       },
       "ConvertedDocument": {
         "type": "object",
@@ -1955,7 +2331,8 @@
           "recipient_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
           "origin": { "type": "string", "maxLength": 300 }
         },
-        "required": ["recipient_id", "origin"]
+        "required": ["recipient_id", "origin"],
+        "additionalProperties": false
       },
       "SigningSession": {
         "type": "object",
@@ -2211,11 +2588,13 @@
                 "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
                 "origin": { "type": "string", "minLength": 1, "maxLength": 500 }
               },
-              "required": ["name", "url", "sha256", "origin"]
+              "required": ["name", "url", "sha256", "origin"],
+              "additionalProperties": false
             }
           }
         },
-        "required": ["sender_email", "documents"]
+        "required": ["sender_email", "documents"],
+        "additionalProperties": false
       },
       "DraftCreated": {
         "type": "object",
@@ -2241,6 +2620,7 @@
                 "type": "string",
                 "enum": [
                   "invalid_request",
+                  "parameter_unknown",
                   "unauthorized",
                   "forbidden",
                   "not_found",
@@ -2257,6 +2637,7 @@
                   "field_entry_invalid",
                   "envelope_payment_required",
                   "version_invalid",
+                  "cursor_invalid",
                   "sign_in_unavailable",
                   "idempotency_key_missing",
                   "idempotency_key_in_use",
