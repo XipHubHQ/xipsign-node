@@ -1,4 +1,6 @@
 import { inspect } from 'node:util';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { type ApiError, UnreadableAnswerError, XipSign } from '../src/index.js';
 import { MESSAGES } from '../src/messages.js';
@@ -8,7 +10,8 @@ import { standIn } from './stand-in.js';
 /**
  * Where the key goes: on the request sent to the base URL's origin alone, never on anything a call
  * answers or throws, and never over http but to this machine, by a fetch of the caller's own. A
- * call whose answer is cut off rejects as the runtime gives it, with no key in what it throws.
+ * call whose answer is cut off rejects as the runtime gives it, with no key in what it throws, and
+ * the caller's signal reaches the request sent, after a garbage collection too.
  */
 
 /** A key made for the specs by repetition, so that it is no key's, and is found wherever it is printed. */
@@ -43,6 +46,20 @@ function thrownBy(act: () => unknown): unknown {
     return error;
   }
   return undefined;
+}
+
+/** A task later: past the job that ran before it, whose objects a collection no longer keeps. */
+function nextTask(): Promise<void> {
+  return new Promise((resolve) => setTimeout(() => resolve(), 0));
+}
+
+/**
+ * A full garbage collection, the collector taken as jest's leak detector takes it, with no flag on
+ * the command line: the flag set here gives a new context the collector.
+ */
+function collectGarbage(): void {
+  setFlagsFromString('--expose-gc');
+  (runInNewContext('gc') as () => void)();
 }
 
 describe('the key', () => {
@@ -262,5 +279,60 @@ describe('an answer cut off after its headers', () => {
     expect(error).toBe(abort.signal.reason);
     expect((error as DOMException).name).toBe('AbortError');
     expect(printed(error)).not.toContain(KEY);
+  });
+
+  it('rejects with the reason of the caller’s signal, aborted after a garbage collection while the body is read', async () => {
+    const abort = new AbortController();
+    // The requests the stand-in makes, held while the body is read, as the runtime's fetch holds its
+    // own through the socket it reads from.
+    const sent: Request[] = [];
+    let stalled: () => void = () => undefined;
+    const reading = new Promise<void>((resolve) => {
+      stalled = () => resolve();
+    });
+    // As the runtime's fetch does, the stand-in makes a request of its own of what it is given, and
+    // the body fails with the reason of that request's signal.
+    const fetch: typeof globalThis.fetch = async (input, init) => {
+      const request = new Request(input, init);
+      sent.push(request);
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(START);
+            request.signal.addEventListener(
+              'abort',
+              () => controller.error(request.signal.reason),
+              { once: true },
+            );
+          },
+          pull() {
+            // The body is read past what arrived, and waits.
+            stalled();
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    };
+
+    const call = rejection(
+      new XipSign({ apiKey: KEY, fetch }).getEnvelope({ ...ENVELOPE, signal: abort.signal }),
+    );
+    await reading;
+    // A full collection takes what no one holds of what the call made, and the caller gives up
+    // after it.
+    await nextTask();
+    collectGarbage();
+    await nextTask();
+    collectGarbage();
+    abort.abort();
+
+    const outcome = await Promise.race([
+      call,
+      new Promise((resolve) => {
+        setTimeout(() => resolve('still reading a second after the abort'), 1000);
+      }),
+    ]);
+    expect(outcome).toBe(abort.signal.reason);
+    expect(sent).toHaveLength(1);
   });
 });
