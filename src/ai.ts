@@ -142,8 +142,7 @@ export function sendEnvelopeTool(
   { expiryDays = TOOL_EXPIRY_DAYS }: SendEnvelopeToolOptions = {},
 ) {
   return tool({
-    description:
-      'Sends a PDF for signature: XipSign emails the people named, each a signer or a person who gets a copy, in the order given, or all at once.',
+    description: `Sends a PDF for signature: XipSign emails the people named, each a signer or a person who gets a copy, in the order given, or all at once. Without expires_at, the envelope runs ${expiryDays} days.`,
     inputSchema: jsonSchema<SendInput>({
       type: 'object',
       properties: {
