@@ -4,6 +4,7 @@
  * among them. Canceling and sending ask for approval before they run.
  */
 import { jsonSchema, tool } from 'ai';
+import type { Tool } from 'ai';
 import type { CreateEnvelope, ListEnvelopesData } from './client/types.gen.js';
 import { TOOL_EXPIRY_DAYS } from './config.js';
 import type { XipSign } from './index.js';
@@ -26,6 +27,11 @@ interface SendInput {
   expires_at?: string;
 }
 
+/** What the tools that take an envelope take. */
+interface EnvelopeIdInput {
+  id: string;
+}
+
 /** The bytes of a document, by the name the model gave it. */
 export type ReadDocument = (document: string) => Promise<Uint8Array>;
 
@@ -35,7 +41,7 @@ export interface SendEnvelopeToolOptions {
   expiryDays?: number;
 }
 
-const envelopeId = jsonSchema<{ id: string }>({
+const envelopeId = jsonSchema<EnvelopeIdInput>({
   type: 'object',
   properties: { id: { type: 'string', description: "The envelope's id." } },
   required: ['id'],
@@ -51,7 +57,12 @@ const envelopeId = jsonSchema<{ id: string }>({
  * const tools = xipsignTools(xipsign);
  * ```
  */
-export function xipsignTools(xipsign: XipSign) {
+export function xipsignTools(xipsign: XipSign): {
+  findEnvelopes: Tool<FindInput>;
+  getEnvelope: Tool<EnvelopeIdInput>;
+  getSignedDocument: Tool<EnvelopeIdInput>;
+  voidEnvelope: Tool<EnvelopeIdInput>;
+} {
   return {
     findEnvelopes: tool({
       description:
@@ -140,7 +151,7 @@ export function sendEnvelopeTool(
   xipsign: XipSign,
   readDocument: ReadDocument,
   { expiryDays = TOOL_EXPIRY_DAYS }: SendEnvelopeToolOptions = {},
-) {
+): Tool<SendInput> {
   return tool({
     description: `Sends a PDF for signature: XipSign emails the people named, each a signer or a person who gets a copy, in the order given, or all at once. Without expires_at, the envelope runs ${expiryDays} days.`,
     inputSchema: jsonSchema<SendInput>({
