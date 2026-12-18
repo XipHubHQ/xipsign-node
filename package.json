@@ -1,6 +1,6 @@
 {
   "name": "@xiphub/xipsign-sdk",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "XipSign's API for TypeScript and JavaScript, generated from its OpenAPI document, and a check that each webhook came from XipSign.",
   "keywords": [
     "xipsign",
