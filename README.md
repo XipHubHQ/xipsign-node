@@ -42,6 +42,40 @@ Each method is an operation of the API, named by its operation id, and answers `
 `error` being the API's refusal. It throws an `UnreadableAnswerError`, with the answer's `status`
 and `headers`, where the answer isn't the API's, and the runtime's own error where none came.
 
+## Tools for the AI SDK
+
+With the [AI SDK](https://ai-sdk.dev) 6 or 7 installed beside this package, give your agent
+XipSign's tools:
+
+```sh
+npm install @xiphub/xipsign-sdk ai
+```
+
+```ts
+import { readFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
+import { generateText, stepCountIs } from 'ai';
+import { XipSign } from '@xiphub/xipsign-sdk';
+import { sendEnvelopeTool, xipsignTools } from '@xiphub/xipsign-sdk/ai';
+
+const xipsign = new XipSign({ apiKey: process.env.XIPSIGN_KEY! });
+
+const result = await generateText({
+  model: 'anthropic/claude-opus-5.5',
+  prompt: 'Who still has to sign?',
+  tools: {
+    ...xipsignTools(xipsign),
+    sendEnvelope: sendEnvelopeTool(xipsign, (name) => readFile(join('contracts', basename(name)))),
+  },
+  stopWhen: stepCountIs(5),
+});
+```
+
+The tools are `findEnvelopes`, `getEnvelope`, `getSignedDocument` and `voidEnvelope`, and
+`sendEnvelope` where you add it, which reads a PDF through your function alone. `voidEnvelope` and
+`sendEnvelope` ask for approval: the call comes back as a `tool-approval-request` for you to answer
+before it runs.
+
 ## Verify a webhook
 
 ```ts

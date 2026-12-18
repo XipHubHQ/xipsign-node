@@ -9,3 +9,9 @@
  * five minutes.
  */
 export const WEBHOOK_TOLERANCE_SECONDS = 300;
+
+/**
+ * How many days an envelope the AI SDK's `sendEnvelope` tool sends runs, where the model names no
+ * expiry, unless the tool was made with its own `expiryDays`: what XipSign's web app starts at.
+ */
+export const TOOL_EXPIRY_DAYS = 14;
