@@ -54,7 +54,7 @@ npm install @xiphub/xipsign-sdk ai
 ```ts
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { generateText, isStepCount } from 'ai';
+import { generateText, stepCountIs } from 'ai';
 import { XipSign } from '@xiphub/xipsign-sdk';
 import { sendEnvelopeTool, xipsignTools } from '@xiphub/xipsign-sdk/ai';
 
@@ -67,7 +67,7 @@ const result = await generateText({
     ...xipsignTools(xipsign),
     sendEnvelope: sendEnvelopeTool(xipsign, (name) => readFile(join('contracts', basename(name)))),
   },
-  stopWhen: isStepCount(5),
+  stopWhen: stepCountIs(5),
 });
 ```
 
