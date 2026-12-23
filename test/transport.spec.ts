@@ -101,6 +101,25 @@ describe('the key', () => {
     expect(entries(headers)).toEqual(entries(result.request!.headers));
   });
 
+  it('that is a connected app’s access token goes the same way', async () => {
+    const token = `stand-in-${'t'.repeat(40)}`;
+    const { fetch, requests } = standIn();
+    const xipsign = new XipSign({ apiKey: token, fetch });
+
+    const connection = await xipsign.getConnection();
+    const waiting = await xipsign.listSigningRequests();
+
+    expect(requests.map((request) => request.headers.get('Authorization'))).toEqual([
+      `Bearer ${token}`,
+      `Bearer ${token}`,
+    ]);
+    for (const result of [connection, waiting]) {
+      expect(result.error).toBeUndefined();
+      expect(result.request!.headers.get('Authorization')).toBeNull();
+      expect(printed(result)).not.toContain(token);
+    }
+  });
+
   it('is on nothing a refusal answers or throws', async () => {
     const { fetch } = standIn({ status: 401, body: refusal });
     const xipsign = new XipSign({ apiKey: KEY, fetch });
@@ -159,6 +178,7 @@ describe('the key', () => {
           headers: new Headers({ Authorization: `Bearer ${own}` }),
         }),
       (xipsign) => xipsign.listEnvelopes({ auth: own }),
+      (xipsign) => xipsign.getConnection({ auth: own }),
     ];
 
     for (const call of calls) {

@@ -2,8 +2,9 @@
  * The check each answer passes before the client reads it. An answer is the API's only where its
  * whole body is one JSON value of the shape the API's document gives it
  * (src/answer-shapes.gen.ts): the operation's answer where the call went through, and the API's
- * refusal where it didn't. Any other answer, such as a gateway's page, an empty body, two objects
- * or a refusal's look-alike, is an UnreadableAnswerError, which keeps the answer's status and
+ * refusal where it didn't; or, for an operation that answers with no body, its status is 204. Any
+ * other answer, such as a gateway's page, an empty body where one is due, two objects or a
+ * refusal's look-alike, is an UnreadableAnswerError, which keeps the answer's status and
  * headers and none of its body. An answer whose body doesn't arrive whole, cut off or aborted by
  * the caller's signal, rejects with the runtime's own error.
  */
@@ -34,6 +35,11 @@ export async function checkAnswer(
   options: ResolvedRequestOptions,
 ): Promise<Response> {
   const shape = response.ok ? OPERATIONS[`${options.method} ${options.url}`]?.answer : REFUSAL;
+  if (shape === null) {
+    // The operation answers with no body: the status is its whole answer.
+    if (response.status !== 204) throw new UnreadableAnswerError(response);
+    return response;
+  }
   // Outside the try: a body that doesn't arrive whole rejects here as the runtime gives it.
   const text = await response.clone().text();
   let body: unknown;

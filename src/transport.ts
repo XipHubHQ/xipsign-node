@@ -1,11 +1,12 @@
 /**
- * Where the key goes. `new XipSign()` takes an https base URL, or http on this machine only with a
- * fetch of the caller's own, since the runtime's fetch takes a proxy from the environment
- * (`NODE_USE_ENV_PROXY`) or from a dispatcher the host sets, for any address, and Node gives no
- * per-request way round one without a dependency. The key goes in the headers given beside each
- * request to the base URL's origin as it goes to the fetch, which sends its own copy of the request
- * with them, so that no request a call hands back carries it. A client sends with the one key
- * `new XipSign()` took, so a call that gives a key of its own is refused before it is sent.
+ * Where the key goes, an API key or a connected app's access token alike. `new XipSign()` takes an
+ * https base URL, or http on this machine only with a fetch of the caller's own, since the
+ * runtime's fetch takes a proxy from the environment (`NODE_USE_ENV_PROXY`) or from a dispatcher
+ * the host sets, for any address, and Node gives no per-request way round one without a dependency.
+ * The key goes in the headers given beside each request to the base URL's origin as it goes to the
+ * fetch, which sends its own copy of the request with them, so that no request a call hands back
+ * carries it. A client sends with the one key `new XipSign()` took, so a call that gives a key of
+ * its own is refused before it is sent.
  */
 import type { ResolvedRequestOptions } from './client/client/index.js';
 import { MESSAGES } from './messages.js';

@@ -15,13 +15,17 @@ export {
   verifyWebhook,
   WebhookVerificationError,
   type VerifyWebhookOptions,
+  type WebhookEvent,
   type WebhookHeaders,
   type WebhookVerificationReason,
 } from './webhooks.js';
 
 /** What `new XipSign()` takes. */
 export interface XipSignOptions {
-  /** Your API key, made in the developer console. Keep it on your server. */
+  /**
+   * Your API key, made in the developer console, or the access token of an app a person connected
+   * to their organization, which the calls for connected apps take. Keep it on your server.
+   */
   apiKey: string;
   /**
    * Where the API answers: `https://api.xipsign.com` unless you name another. It is an https
@@ -38,11 +42,11 @@ export interface XipSignOptions {
 
 /**
  * XipSign's API, one method for each operation its document names, each named by its operation
- * id. Each request carries your key and the version of the API this SDK was generated from,
- * `API_VERSION`, and nothing a method answers or throws carries the key. A method answers
- * `{ data, error }`: `data` where the call went through, and `error`, the API's refusal, where it
- * didn't. It throws an `UnreadableAnswerError` where the answer isn't the API's, and the runtime's
- * own error where no answer came.
+ * id. Each request carries your key or access token and the version of the API this SDK was
+ * generated from, `API_VERSION`, and nothing a method answers or throws carries either. A method
+ * answers `{ data, error }`: `data` where the call went through, and `error`, the API's refusal,
+ * where it didn't. It throws an `UnreadableAnswerError` where the answer isn't the API's, and the
+ * runtime's own error where no answer came.
  *
  * ```ts
  * const xipsign = new XipSign({ apiKey: process.env.XIPSIGN_KEY! });

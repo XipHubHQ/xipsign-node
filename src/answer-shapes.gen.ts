@@ -150,6 +150,16 @@ export const OPERATIONS: Readonly<Record<string, Operation>> = {
               },
               "role": {
                 "type": "string"
+              },
+              "host_email": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -157,7 +167,8 @@ export const OPERATIONS: Readonly<Record<string, Operation>> = {
               "order",
               "name",
               "email",
-              "role"
+              "role",
+              "host_email"
             ]
           }
         }
@@ -373,10 +384,30 @@ export const OPERATIONS: Readonly<Record<string, Operation>> = {
               "role": {
                 "type": "string"
               },
+              "host_email": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "status": {
                 "type": "string"
               },
               "signed_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "approved_at": {
                 "anyOf": [
                   {
                     "type": "string"
@@ -401,6 +432,26 @@ export const OPERATIONS: Readonly<Record<string, Operation>> = {
                   "string",
                   "null"
                 ]
+              },
+              "handed_off_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "handed_off_to": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -409,10 +460,14 @@ export const OPERATIONS: Readonly<Record<string, Operation>> = {
               "name",
               "email",
               "role",
+              "host_email",
               "status",
               "signed_at",
+              "approved_at",
               "declined_at",
-              "decline_reason"
+              "decline_reason",
+              "handed_off_at",
+              "handed_off_to"
             ]
           }
         }
@@ -612,6 +667,16 @@ export const OPERATIONS: Readonly<Record<string, Operation>> = {
               },
               "role": {
                 "type": "string"
+              },
+              "host_email": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -619,7 +684,8 @@ export const OPERATIONS: Readonly<Record<string, Operation>> = {
               "order",
               "name",
               "email",
-              "role"
+              "role",
+              "host_email"
             ]
           }
         }
@@ -662,6 +728,542 @@ export const OPERATIONS: Readonly<Record<string, Operation>> = {
         "expires_at"
       ]
     }
+  },
+  "GET /connection": {
+    "name": "getConnection",
+    "answer": {
+      "type": "object",
+      "properties": {
+        "organization": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      },
+      "required": [
+        "organization"
+      ]
+    }
+  },
+  "GET /signing-requests": {
+    "name": "listSigningRequests",
+    "answer": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "sender": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              },
+              "expires_at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "sender",
+              "expires_at"
+            ]
+          }
+        },
+        "has_more": {
+          "type": "boolean"
+        },
+        "next_cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "previous_cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "data",
+        "has_more",
+        "next_cursor",
+        "previous_cursor"
+      ]
+    }
+  },
+  "GET /signing-requests/{id}": {
+    "name": "getSigningRequest",
+    "answer": {
+      "type": "object",
+      "properties": {
+        "envelope": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "expires_at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "status",
+            "expires_at"
+          ]
+        },
+        "sender": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ]
+        },
+        "recipient": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "order": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "order",
+            "name",
+            "email",
+            "role",
+            "status"
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "document_id": {
+                "type": "string"
+              },
+              "page": {
+                "type": "integer"
+              },
+              "x": {
+                "type": "integer"
+              },
+              "y": {
+                "type": "integer"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "text": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "checked": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "shown_when": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "field_id": {
+                        "type": "string"
+                      },
+                      "checked": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "field_id",
+                      "checked"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "attached": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "sha256": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "pages": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "sha256",
+                      "name",
+                      "pages"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "max_bytes": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "document_id",
+              "page",
+              "x",
+              "y",
+              "width",
+              "height",
+              "text",
+              "checked",
+              "shown_when",
+              "label",
+              "attached",
+              "max_bytes"
+            ]
+          }
+        },
+        "documents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "content_type": {
+                "type": "string"
+              },
+              "size_bytes": {
+                "type": "integer"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "link": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  },
+                  "expires_at": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url",
+                  "expires_at"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "content_type",
+              "size_bytes",
+              "sha256",
+              "link"
+            ]
+          }
+        },
+        "filled": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "document_id": {
+                "type": "string"
+              },
+              "page": {
+                "type": "integer"
+              },
+              "x": {
+                "type": "integer"
+              },
+              "y": {
+                "type": "integer"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "value": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "text"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string"
+                      },
+                      "day": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "day"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string"
+                      },
+                      "checked": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "checked"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "name"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string"
+                      },
+                      "mark_sha256": {
+                        "type": "string"
+                      },
+                      "signer": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "mark_sha256",
+                      "signer"
+                    ]
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "document_id",
+              "page",
+              "x",
+              "y",
+              "width",
+              "height",
+              "value"
+            ]
+          }
+        }
+      },
+      "required": [
+        "envelope",
+        "sender",
+        "recipient",
+        "fields",
+        "documents",
+        "filled"
+      ]
+    }
+  },
+  "POST /signing-requests/{id}/sign": {
+    "name": "signSigningRequest",
+    "answer": {
+      "type": "object",
+      "properties": {
+        "recipient_status": {
+          "type": "string"
+        },
+        "envelope_status": {
+          "type": "string"
+        },
+        "signed_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "recipient_status",
+        "envelope_status",
+        "signed_at"
+      ]
+    }
+  },
+  "POST /webhooks": {
+    "name": "createWebhook",
+    "answer": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "secret": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "url",
+        "events",
+        "created_at",
+        "secret"
+      ]
+    }
+  },
+  "DELETE /webhooks/{id}": {
+    "name": "deleteWebhook",
+    "answer": null
   }
 };
 

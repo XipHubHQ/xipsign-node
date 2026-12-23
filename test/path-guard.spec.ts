@@ -22,8 +22,11 @@ describe('a path parameter', () => {
     expect(withId.map((operation) => operation.id).sort()).toEqual([
       'createEnvelopeFromTemplate',
       'createSigningSession',
+      'deleteWebhook',
       'getEnvelope',
       'getSealedCopy',
+      'getSigningRequest',
+      'signSigningRequest',
       'voidEnvelope',
     ]);
 

@@ -14,10 +14,13 @@ export interface Shape {
   readonly additionalProperties?: Shape;
 }
 
-/** An operation of the API: the SDK's method that calls it, and its answer where the call goes through. */
+/**
+ * An operation of the API: the SDK's method that calls it, and its answer where the call goes
+ * through, null where that is a 204 with no body.
+ */
 export interface Operation {
   readonly name: string;
-  readonly answer: Shape;
+  readonly answer: Shape | null;
 }
 
 /**

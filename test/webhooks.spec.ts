@@ -10,6 +10,7 @@ import {
   verifyWebhook,
 } from '../src/index.js';
 import { MESSAGES } from '../src/messages.js';
+import { apiDocument } from './stand-in.js';
 
 /**
  * The check that a webhook came from XipSign, against deliveries signed as XipSign's server signs
@@ -179,6 +180,32 @@ describe('verifyWebhook()', () => {
       expect(refusal.reason).toBe(reason);
       expect(refusal.message).toBe(MESSAGES.webhookUnverified);
     }
+  });
+
+  it('answers each event of a recipient’s turn, told apart by its type', async () => {
+    for (const type of ['recipient.signed', 'recipient.approved', 'recipient.handed_off']) {
+      const delivery = apiDocument.webhooks[type]!.post.requestBody.content['application/json']!;
+      const body = JSON.stringify(delivery.example);
+      const event = await verifyWebhook({ body, headers: headersOf(body), secret: SECRET });
+
+      expect(event).toEqual(delivery.example);
+      if (
+        event.type !== 'recipient.signed' &&
+        event.type !== 'recipient.approved' &&
+        event.type !== 'recipient.handed_off'
+      ) {
+        throw new Error(`${type} was read as ${event.type}`);
+      }
+      expect(event.data.recipient_id).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/);
+    }
+  });
+
+  it('answers an event added later, with what it carries', async () => {
+    const later = { ...EVENT, type: 'envelope.archived', note: 'a member added later' };
+    const body = JSON.stringify(later);
+    const event: unknown = await verifyWebhook({ body, headers: headersOf(body), secret: SECRET });
+
+    expect(event).toEqual(later);
   });
 
   it('refuses a body XipSign signed that isn’t JSON', async () => {

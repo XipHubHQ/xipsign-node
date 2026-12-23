@@ -1,8 +1,9 @@
 /**
  * Writes src/answer-shapes.gen.ts from openapi.json: for each operation, by its method and its path
  * as the SDK sends them, the SDK's method that calls it and the shape of the answer it gives where
- * the call goes through; and the shape of the API's refusal. A call hands an answer on only where
- * its body is one of these (src/answers.ts). A shape keeps what says which JSON a value is: its
+ * the call goes through, or null where it gives a 204 with no body, as removing a webhook does; and
+ * the shape of the API's refusal. A call hands an answer on only where its body is one of these, or
+ * its status is that 204 (src/answers.ts). A shape keeps what says which JSON a value is: its
  * types, its members, the members it needs, its items and its branches. It drops what says what a
  * value means, such as a format, a pattern, a bound or an enum, since the API may add a value an
  * older SDK doesn't name. A keyword it neither keeps nor drops stops the script, so that a document
@@ -129,9 +130,12 @@ for (const [path, item] of Object.entries(document.paths ?? {})) {
     if (typeof operation.operationId !== 'string') throw new Error(`${at} gives no operationId`);
     const statuses = Object.keys(operation.responses ?? {});
     const through = statuses.filter((status) => /^2\d\d$/.test(status));
-    if (through.length !== 1 || jsonSchema(operation.responses[through[0]]) === undefined) {
+    const answered = operation.responses[through[0]];
+    // A removal answers 204 and no body, so there is no shape to hold it to, only its status.
+    const bodiless = through[0] === '204' && Object.keys(answered.content ?? {}).length === 0;
+    if (through.length !== 1 || (!bodiless && jsonSchema(answered) === undefined)) {
       throw new Error(
-        `${at} answers ${through.join(', ') || 'no 2xx'}, where the check reads one 2xx in JSON`,
+        `${at} answers ${through.join(', ') || 'no 2xx'}, where the check reads one 2xx in JSON, or a 204`,
       );
     }
     for (const status of statuses.filter((status) => status !== through[0])) {
@@ -141,7 +145,7 @@ for (const [path, item] of Object.entries(document.paths ?? {})) {
     }
     operations[at] = {
       name: operation.operationId,
-      answer: shapeOf(jsonSchema(operation.responses[through[0]]), `${at} ${through[0]}`),
+      answer: bodiless ? null : shapeOf(jsonSchema(answered), `${at} ${through[0]}`),
     };
   }
 }
