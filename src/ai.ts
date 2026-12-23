@@ -179,7 +179,7 @@ export function sendEnvelopeTool(
         routing: {
           type: 'string',
           enum: ['in_order', 'at_once'],
-          description: 'Whether each signs in turn, the default, or all at once.',
+          description: 'Whether each takes their turn in order, the default, or all at once.',
         },
         expires_at: {
           type: 'string',

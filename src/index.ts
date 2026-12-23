@@ -3,9 +3,10 @@ import { API_VERSION } from './api-version.gen.js';
 import { createClient, createConfig } from './client/client/index.js';
 import { client as documentClient } from './client/client.gen.js';
 import { XipSignApi } from './client/sdk.gen.js';
+import { hideCredentials } from './masking.js';
 import { MESSAGES } from './messages.js';
 import { checkPath } from './path-guard.js';
-import { checkedBaseUrl, refuseCallKey, signingFetch } from './transport.js';
+import { checkedBaseUrl, refuseCallOptions, signingFetch } from './transport.js';
 
 export { UnreadableAnswerError } from './answers.js';
 export { API_VERSION };
@@ -46,7 +47,8 @@ export interface XipSignOptions {
  * generated from, `API_VERSION`, and nothing a method answers or throws carries either. A method
  * answers `{ data, error }`: `data` where the call went through, and `error`, the API's refusal,
  * where it didn't. It throws an `UnreadableAnswerError` where the answer isn't the API's, and the
- * runtime's own error where no answer came.
+ * runtime's own error where no answer came. An object of an answer that holds a credential, such as
+ * a link to a document or a webhook's signing secret, prints it as *.
  *
  * ```ts
  * const xipsign = new XipSign({ apiKey: process.env.XIPSIGN_KEY! });
@@ -57,16 +59,22 @@ export class XipSign extends XipSignApi {
   constructor(options: XipSignOptions) {
     if (!sendable(options?.apiKey)) throw new TypeError(MESSAGES.apiKeyMissing);
     const baseUrl = options.baseUrl ?? documentClient.getConfig().baseUrl;
+    const send = signingFetch(
+      options.apiKey,
+      checkedBaseUrl(baseUrl, options.fetch),
+      options.fetch,
+    );
     const client = createClient(
       createConfig({
         baseUrl,
-        fetch: signingFetch(options.apiKey, checkedBaseUrl(baseUrl, options.fetch), options.fetch),
+        fetch: send,
         headers: { 'Xip-Version': API_VERSION },
         // An answer is read as JSON whatever its Content-Type says, once checkAnswer has found it the API's.
         parseAs: 'json',
+        responseTransformer: hideCredentials,
       }),
     );
-    client.interceptors.request.use(refuseCallKey);
+    client.interceptors.request.use(refuseCallOptions(send));
     client.interceptors.request.use(checkPath);
     client.interceptors.response.use(checkAnswer);
     client.interceptors.error.use(keepRefusals);

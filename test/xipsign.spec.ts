@@ -199,6 +199,28 @@ describe('new XipSign()', () => {
     expect(await requests[0]!.json()).toEqual(envelope);
   });
 
+  it('sends an in-person signer’s host when it sends from a template', async () => {
+    const body = {
+      title: NEW_ENVELOPE.title,
+      recipients: [
+        {
+          name: 'Jordan Reyes',
+          email: 'jordan.reyes@example.com',
+          host_email: 'casey.morgan@example.com',
+        },
+      ],
+      expires_at: NEW_ENVELOPE.expires_at,
+    };
+    const { fetch, requests } = standIn();
+    await new XipSign({ apiKey: 'key-a', fetch }).createEnvelopeFromTemplate({
+      ...TEMPLATE,
+      headers: { 'Idempotency-Key': 'template-2' },
+      body,
+    });
+
+    expect(await requests[0]!.json()).toEqual(body);
+  });
+
   it('keeps each client’s key to itself', async () => {
     const a = standIn();
     const b = standIn();

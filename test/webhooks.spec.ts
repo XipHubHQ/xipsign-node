@@ -201,7 +201,13 @@ describe('verifyWebhook()', () => {
   });
 
   it('answers an event added later, with what it carries', async () => {
-    const later = { ...EVENT, type: 'envelope.archived', note: 'a member added later' };
+    const recipient = { role: 'witness', status: 'sealed', host_email: 'casey.morgan@example.com' };
+    const later = {
+      ...EVENT,
+      type: 'envelope.archived',
+      note: 'a member added later',
+      data: { ...EVENT.data, recipients: [recipient] },
+    };
     const body = JSON.stringify(later);
     const event: unknown = await verifyWebhook({ body, headers: headersOf(body), secret: SECRET });
 

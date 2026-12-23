@@ -7,8 +7,9 @@ import { type Answer, operations, standIn } from './stand-in.js';
 /**
  * What a call hands on: an answer only where its whole body is one JSON value of the shape the
  * API's document gives it, the operation's answer where the call went through and the API's
- * refusal where it didn't. Any other answer is an UnreadableAnswerError with the answer's status
- * and headers, Retry-After among them.
+ * refusal where it didn't, or, for an operation that answers with no body, where its status is 204.
+ * Any other answer is an UnreadableAnswerError with the answer's status and headers, Retry-After
+ * among them.
  */
 
 /** The envelope each call names. */
@@ -135,6 +136,7 @@ describe('an answer', () => {
           handed_off_at: '2026-12-10T21:12:04.000Z',
           handed_off_to: '01JF8Q4ZK3M7T2V9W5X1YH0RAK',
         },
+        { ...recipient, role: 'signer', host_email: 'casey.morgan@example.com' },
       ],
     };
     const { fetch } = standIn({ status: 200, body: answer });
@@ -146,6 +148,7 @@ describe('an answer', () => {
     const handedOn = data!.recipients.filter((each) => each.status === 'handed_off');
     expect(approved.map((each) => each.approved_at)).toEqual(['2026-12-10T21:12:04.000Z']);
     expect(handedOn.map((each) => each.handed_off_to)).toEqual(['01JF8Q4ZK3M7T2V9W5X1YH0RAK']);
+    expect(data!.recipients.at(-1)!.host_email).toBe('casey.morgan@example.com');
   });
 
   it('is handed on with a role, a status or a field’s kind added later', async () => {

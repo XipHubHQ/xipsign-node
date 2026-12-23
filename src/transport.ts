@@ -5,8 +5,9 @@
  * the host sets, for any address, and Node gives no per-request way round one without a dependency.
  * The key goes in the headers given beside each request to the base URL's origin as it goes to the
  * fetch, which sends its own copy of the request with them, so that no request a call hands back
- * carries it. A client sends with the one key `new XipSign()` took, so a call that gives a key of
- * its own is refused before it is sent.
+ * carries it. A client sends with the one key `new XipSign()` took, by the one fetch that adds it,
+ * so a call that gives a key or a fetch of its own is refused before it is sent. A call given a
+ * `client` of its own goes by that client, with nothing of this one.
  */
 import type { ResolvedRequestOptions } from './client/client/index.js';
 import { MESSAGES } from './messages.js';
@@ -60,14 +61,19 @@ export function signingFetch(
 }
 
 /**
- * The client's first request interceptor: refuses a call that gives a key of its own, by `auth`, a
- * key or a function that gives one, or by an Authorization header among its own headers, rather
- * than send it under the client's key. Nothing else puts an Authorization header on the request a
- * call hands back: the key goes on the copy that is sent.
+ * The client's first request interceptor. It refuses a call that gives a key of its own, by `auth`,
+ * a key or a function that gives one, or by an Authorization header among its own headers, rather
+ * than send it under the client's key; nothing else puts an Authorization header on the request a
+ * call hands back, since the key goes on the copy that is sent. And it refuses a call that gives a
+ * `fetch` of its own, which would take the place of `send`, the fetch that adds the key, and send
+ * with none.
  */
-export function refuseCallKey(request: Request, options: ResolvedRequestOptions): Request {
-  if (options.auth !== undefined || request.headers.has('Authorization')) {
-    throw new TypeError(MESSAGES.callKeyRefused);
-  }
-  return request;
+export function refuseCallOptions(send: typeof globalThis.fetch) {
+  return (request: Request, options: ResolvedRequestOptions): Request => {
+    if (options.auth !== undefined || request.headers.has('Authorization')) {
+      throw new TypeError(MESSAGES.callKeyRefused);
+    }
+    if (options.fetch !== send) throw new TypeError(MESSAGES.callFetchRefused);
+    return request;
+  };
 }

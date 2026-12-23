@@ -13,6 +13,9 @@ export const MESSAGES = {
     'An http baseUrl needs your own fetch: new XipSign({ apiKey, baseUrl, fetch }).',
   /** A call that gives a key of its own, by `auth` or by an Authorization header. */
   callKeyRefused: 'A call takes no key of its own: make a new XipSign({ apiKey }) for each key.',
+  /** A call that gives a `fetch` of its own. */
+  callFetchRefused:
+    'A call takes no fetch of its own: give yours to new XipSign({ apiKey, fetch }).',
   /** A call whose answer isn't the API's, such as a gateway's page or an empty body. */
   answerUnreadable: "The answer couldn't be read.",
   /** A call whose path parameter is missing, empty, "." or "..", which would take it off its route. */

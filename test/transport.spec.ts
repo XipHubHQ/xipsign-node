@@ -106,18 +106,45 @@ describe('the key', () => {
     const { fetch, requests } = standIn();
     const xipsign = new XipSign({ apiKey: token, fetch });
 
-    const connection = await xipsign.getConnection();
-    const waiting = await xipsign.listSigningRequests();
+    const results = [
+      await xipsign.getConnection(),
+      await xipsign.listSigningRequests(),
+      await xipsign.getSigningRequest(ENVELOPE),
+      await xipsign.signSigningRequest({
+        ...ENVELOPE,
+        headers: { 'Idempotency-Key': 'sign-1' },
+        body: { instruction: 'Sign the closing agreement.' },
+      }),
+      await xipsign.createWebhook({
+        headers: { 'Idempotency-Key': 'webhook-1' },
+        body: { url: 'https://hooks.example-app.com/xipsign', events: ['envelope.completed'] },
+      }),
+      await xipsign.deleteWebhook({ path: { id: 'wh_1' } }),
+    ];
 
-    expect(requests.map((request) => request.headers.get('Authorization'))).toEqual([
-      `Bearer ${token}`,
-      `Bearer ${token}`,
-    ]);
-    for (const result of [connection, waiting]) {
+    expect(requests.map((request) => request.headers.get('Authorization'))).toEqual(
+      results.map(() => `Bearer ${token}`),
+    );
+    for (const result of results) {
       expect(result.error).toBeUndefined();
       expect(result.request!.headers.get('Authorization')).toBeNull();
       expect(printed(result)).not.toContain(token);
     }
+
+    await xipsign.getConnection({ baseUrl: 'https://elsewhere.example.com' });
+    expect(new URL(requests.at(-1)!.url).host).toBe('elsewhere.example.com');
+    expect(requests.at(-1)!.headers.get('Authorization')).toBeNull();
+
+    const refusing = new XipSign({
+      apiKey: token,
+      fetch: standIn({ status: 401, body: refusal }).fetch,
+    });
+    const refused = await refusing.getConnection();
+    expect(refused.error).toEqual(refusal);
+    expect(printed(refused)).not.toContain(token);
+    const thrown = await rejection(refusing.getConnection({ throwOnError: true }));
+    expect(thrown).toEqual(refusal);
+    expect(printed(thrown)).not.toContain(token);
   });
 
   it('is on nothing a refusal answers or throws', async () => {
@@ -191,6 +218,20 @@ describe('the key', () => {
       expect(printed(error)).not.toContain(KEY);
       expect(printed(error)).not.toContain(own);
     }
+  });
+
+  it('goes by the client’s one fetch: a call that gives its own is refused, with nothing sent', async () => {
+    const { fetch, requests } = standIn();
+    const own = standIn();
+    const xipsign = new XipSign({ apiKey: KEY, fetch });
+
+    const error = await rejection(xipsign.getEnvelope({ ...ENVELOPE, fetch: own.fetch }));
+
+    expect(error).toBeInstanceOf(TypeError);
+    expect((error as TypeError).message).toBe(MESSAGES.callFetchRefused);
+    expect(requests).toHaveLength(0);
+    expect(own.requests).toHaveLength(0);
+    expect(printed(error)).not.toContain(KEY);
   });
 
   it('goes to the base URL’s origin alone, on a copy of the request', async () => {
