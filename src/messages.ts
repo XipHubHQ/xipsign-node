@@ -5,7 +5,7 @@
 export const MESSAGES = {
   /** `new XipSign()` without a key a request can carry. */
   apiKeyMissing:
-    'XipSign needs your API key: new XipSign({ apiKey }). Make one at https://developer.xipsign.com/console/keys.',
+    'XipSign needs your API key or access token: new XipSign({ apiKey }). Make a key at https://developer.xipsign.com/console/keys.',
   /** `new XipSign()` with a base URL that is neither https nor http on this machine. */
   baseUrlNotHttps: 'baseUrl needs an https address.',
   /** `new XipSign()` with an http base URL on this machine and no fetch of the caller's own. */
