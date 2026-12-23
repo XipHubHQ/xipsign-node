@@ -2,9 +2,12 @@
  * Five answers hold a credential of their own: the address a signing request's document is read
  * at, a sealed copy's address, a signing session's embed_url and a draft's prepare_url, each of
  * which reads or opens what it names with no key, and a new webhook's signing secret. The object
- * that holds one prints it as * wherever Node prints the object, as console.log and util.inspect
- * do. The member itself is unchanged, and JSON.stringify writes it, since an answer is handed on
- * as JSON; a copy you make of the object prints as any object does.
+ * that holds one prints it as * in console.log and util.inspect. console.dir and console.table,
+ * which ask Node for every object's own members, show it. The member itself is unchanged, and
+ * JSON.stringify writes it, since an answer is handed on as JSON; a copy you make of the object
+ * prints as any object does. React's development build warns of the symbol that does this where
+ * such an object is passed from a server component to a client one, and the value still arrives:
+ * pass the member you need.
  */
 
 /** The method Node's util.inspect asks an object for what to print. */

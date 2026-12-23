@@ -4,8 +4,8 @@ import { XipSign } from '../src/index.js';
 import { operations, standIn } from './stand-in.js';
 
 /**
- * An answer's own credential prints as * wherever Node prints the answer, and is the value the API
- * answered everywhere else.
+ * An answer's own credential prints as * through util.inspect, as console.log prints it, and is the
+ * value the API answered in the answer itself and in its JSON.
  */
 
 /** What of the document's examples holds a credential. */

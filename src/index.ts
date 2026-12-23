@@ -48,7 +48,9 @@ export interface XipSignOptions {
  * answers `{ data, error }`: `data` where the call went through, and `error`, the API's refusal,
  * where it didn't. It throws an `UnreadableAnswerError` where the answer isn't the API's, and the
  * runtime's own error where no answer came. An object of an answer that holds a credential, such as
- * a link to a document or a webhook's signing secret, prints it as *.
+ * a link to a document or a webhook's signing secret, prints it as * in console.log and
+ * util.inspect. Pass on the member rather than the object: React's development build warns where
+ * such an object goes from a server component to a client one.
  *
  * ```ts
  * const xipsign = new XipSign({ apiKey: process.env.XIPSIGN_KEY! });
@@ -59,11 +61,8 @@ export class XipSign extends XipSignApi {
   constructor(options: XipSignOptions) {
     if (!sendable(options?.apiKey)) throw new TypeError(MESSAGES.apiKeyMissing);
     const baseUrl = options.baseUrl ?? documentClient.getConfig().baseUrl;
-    const send = signingFetch(
-      options.apiKey,
-      checkedBaseUrl(baseUrl, options.fetch),
-      options.fetch,
-    );
+    const base = checkedBaseUrl(baseUrl, options.fetch);
+    const send = signingFetch(options.apiKey, base, options.fetch);
     const client = createClient(
       createConfig({
         baseUrl,
@@ -74,7 +73,7 @@ export class XipSign extends XipSignApi {
         responseTransformer: hideCredentials,
       }),
     );
-    client.interceptors.request.use(refuseCallOptions(send));
+    client.interceptors.request.use(refuseCallOptions(base, send));
     client.interceptors.request.use(checkPath);
     client.interceptors.response.use(checkAnswer);
     client.interceptors.error.use(keepRefusals);

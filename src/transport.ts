@@ -6,8 +6,9 @@
  * The key goes in the headers given beside each request to the base URL's origin as it goes to the
  * fetch, which sends its own copy of the request with them, so that no request a call hands back
  * carries it. A client sends with the one key `new XipSign()` took, by the one fetch that adds it,
- * so a call that gives a key or a fetch of its own is refused before it is sent. A call given a
- * `client` of its own goes by that client, with nothing of this one.
+ * to the one origin it took, so a call that gives a key or a fetch of its own, or an address at
+ * another origin, is refused before it is sent. A call given a `client` of its own goes by that
+ * client, with nothing of this one.
  */
 import type { ResolvedRequestOptions } from './client/client/index.js';
 import { MESSAGES } from './messages.js';
@@ -66,14 +67,18 @@ export function signingFetch(
  * than send it under the client's key; nothing else puts an Authorization header on the request a
  * call hands back, since the key goes on the copy that is sent. And it refuses a call that gives a
  * `fetch` of its own, which would take the place of `send`, the fetch that adds the key, and send
- * with none.
+ * with none. And it refuses a call whose address is at another origin than `base`, such as by a
+ * `baseUrl` of its own, which would go without the key and could carry a document over plain http.
  */
-export function refuseCallOptions(send: typeof globalThis.fetch) {
+export function refuseCallOptions(base: URL, send: typeof globalThis.fetch) {
   return (request: Request, options: ResolvedRequestOptions): Request => {
     if (options.auth !== undefined || request.headers.has('Authorization')) {
       throw new TypeError(MESSAGES.callKeyRefused);
     }
     if (options.fetch !== send) throw new TypeError(MESSAGES.callFetchRefused);
+    if (new URL(request.url).origin !== base.origin) {
+      throw new TypeError(MESSAGES.callOriginRefused);
+    }
     return request;
   };
 }

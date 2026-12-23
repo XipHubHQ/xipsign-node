@@ -16,6 +16,9 @@ export const MESSAGES = {
   /** A call that gives a `fetch` of its own. */
   callFetchRefused:
     'A call takes no fetch of its own: give yours to new XipSign({ apiKey, fetch }).',
+  /** A call whose address is at another origin than the client's, as by a `baseUrl` of its own. */
+  callOriginRefused:
+    "A call goes to the client's own origin: make a new XipSign({ apiKey, baseUrl }) for another.",
   /** A call whose answer isn't the API's, such as a gateway's page or an empty body. */
   answerUnreadable: "The answer couldn't be read.",
   /** A call whose path parameter is missing, empty, "." or "..", which would take it off its route. */

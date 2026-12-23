@@ -131,9 +131,12 @@ describe('the key', () => {
       expect(printed(result)).not.toContain(token);
     }
 
-    await xipsign.getConnection({ baseUrl: 'https://elsewhere.example.com' });
-    expect(new URL(requests.at(-1)!.url).host).toBe('elsewhere.example.com');
-    expect(requests.at(-1)!.headers.get('Authorization')).toBeNull();
+    for (const baseUrl of ['https://elsewhere.example.com', 'http://api.xipsign.com']) {
+      const error = await rejection(xipsign.getConnection({ baseUrl }));
+      expect((error as TypeError).message).toBe(MESSAGES.callOriginRefused);
+      expect(printed(error)).not.toContain(token);
+    }
+    expect(requests).toHaveLength(results.length);
 
     const refusing = new XipSign({
       apiKey: token,
