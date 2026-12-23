@@ -1172,7 +1172,17 @@ export const OPERATIONS: Readonly<Record<string, Operation>> = {
                       "signer"
                     ]
                   }
-                ]
+                ],
+                "tag": {
+                  "name": "kind",
+                  "values": [
+                    "text",
+                    "day",
+                    "checkbox",
+                    "file",
+                    "mark"
+                  ]
+                }
               }
             },
             "required": [

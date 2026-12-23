@@ -170,6 +170,27 @@ describe('an answer', () => {
     expect(request.data).toEqual({ ...waiting, fields });
   });
 
+  it('is handed on with a filled value of a later kind, and holds a named one to its own', async () => {
+    const waiting = operations.find((operation) => operation.id === 'getSigningRequest')!
+      .example as { filled: Array<Record<string, unknown>> };
+    const filled = (value: Record<string, unknown>) => ({
+      ...waiting,
+      filled: [{ ...waiting.filled[0], kind: value['kind'], value }],
+    });
+
+    const later = filled({ kind: 'rating', stars: 5 });
+    const read = standIn({ status: 200, body: later });
+    const { data } = await new XipSign({ apiKey: 'key-a', fetch: read.fetch }).getSigningRequest(
+      ENVELOPE,
+    );
+    expect(data).toEqual(later);
+
+    // A day's member, under the kind of a text.
+    const short = standIn({ status: 200, body: filled({ kind: 'text', day: '2026-12-10' }) });
+    const call = new XipSign({ apiKey: 'key-a', fetch: short.fetch }).getSigningRequest(ENVELOPE);
+    await expect(call).rejects.toBeInstanceOf(UnreadableAnswerError);
+  });
+
   it('that is a refusal with a code added later is its refusal', async () => {
     const refusal = {
       error: { code: 'a_code_added_later', message: 'stand-in', request_id: 'req_1' },

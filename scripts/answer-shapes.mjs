@@ -6,9 +6,11 @@
  * its status is that 204 (src/answers.ts). A shape keeps what says which JSON a value is: its
  * types, its members, the members it needs, its items and its branches. It drops what says what a
  * value means, such as a format, a pattern, a bound or an enum, since the API may add a value an
- * older SDK doesn't name. A keyword it neither keeps nor drops stops the script, so that a document
- * that comes to say more than the check reads is looked at. `pnpm generate` runs it after
- * scripts/api-version.mjs.
+ * older SDK doesn't name. Where a member's const tells branches apart, the shape keeps that member
+ * and its values as their tag: a value of a kind they name is held to that kind's branch, and one
+ * of a kind the API adds later is taken. A keyword it neither keeps nor drops stops the script, so
+ * that a document that comes to say more than the check reads is looked at. `pnpm generate` runs it
+ * after scripts/api-version.mjs.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -64,6 +66,21 @@ const DROPPED = new Set([
   'writeOnly',
 ]);
 
+/**
+ * What tells `branches` apart: a member each of them needs, with a const string of its own in each,
+ * and those strings. Undefined where no member does.
+ */
+function tagOf(branches) {
+  for (const name of branches[0]?.required ?? []) {
+    const values = branches.map((branch) =>
+      branch.required?.includes(name) ? branch.properties?.[name]?.const : undefined,
+    );
+    const apart = new Set(values).size === values.length;
+    if (apart && values.every((value) => typeof value === 'string')) return { name, values };
+  }
+  return undefined;
+}
+
 /** The shape of `schema`, found at `at`, with each reference it makes put in its place. */
 function shapeOf(schema, at, references = []) {
   if (typeof schema !== 'object' || schema === null || Array.isArray(schema)) {
@@ -104,6 +121,8 @@ function shapeOf(schema, at, references = []) {
       shape[keyword] = value.map((branch, index) =>
         shapeOf(branch, `${at}.${keyword}[${index}]`, references),
       );
+      const tag = tagOf(value);
+      if (tag !== undefined) shape.tag = tag;
     } else if (keyword === 'additionalProperties') {
       // true or false lets a member the document doesn't name through, since the API may add one.
       if (typeof value === 'object') {
