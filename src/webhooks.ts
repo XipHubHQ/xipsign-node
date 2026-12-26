@@ -4,7 +4,7 @@
  * `webhook-timestamp`, a dot and its body as it came. The signature is compared by Web Crypto's
  * `verify`, in constant time.
  */
-import type { WebhookEvent } from './client/types.gen.js';
+import type { Webhooks } from './client/types.gen.js';
 import { WEBHOOK_TOLERANCE_SECONDS } from './config.js';
 import { MESSAGES } from './messages.js';
 
@@ -13,6 +13,12 @@ const SECRET_PREFIX = 'whsec_';
 
 /** The version of the scheme each signature this check takes starts with. */
 const SIGNATURE_VERSION = 'v1';
+
+/**
+ * An event XipSign posts to a webhook of yours, one of those the API's document names, told apart
+ * by its `type`. An event added to the API later is read too, its `type` none of these.
+ */
+export type WebhookEvent = Webhooks['body'];
 
 /** Why `verifyWebhook` refused a request. */
 export type WebhookVerificationReason =

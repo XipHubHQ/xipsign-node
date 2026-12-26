@@ -10,6 +10,10 @@ export interface ApiDocument {
   info: { version: string };
   servers: Array<{ url: string }>;
   paths: Record<string, Record<string, DocumentOperation>>;
+  webhooks: Record<
+    string,
+    { post: { requestBody: { content: Record<string, { example?: unknown }> } } }
+  >;
 }
 
 interface DocumentOperation {

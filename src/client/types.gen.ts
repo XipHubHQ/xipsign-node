@@ -4,7 +4,7 @@ export type ClientOptions = {
     baseUrl: 'https://api.xipsign.com' | (string & {});
 };
 
-export type Webhooks = EnvelopeCompletedWebhookRequest | EnvelopeDeclinedWebhookRequest | EnvelopeExpiredWebhookRequest | EnvelopeVoidedWebhookRequest;
+export type Webhooks = EnvelopeCompletedWebhookRequest | EnvelopeDeclinedWebhookRequest | EnvelopeExpiredWebhookRequest | EnvelopeVoidedWebhookRequest | RecipientSignedWebhookRequest | RecipientApprovedWebhookRequest | RecipientHandedOffWebhookRequest;
 
 export type CreateEnvelope = {
     title: string;
@@ -18,7 +18,8 @@ export type CreateEnvelope = {
     recipients: Array<{
         name: string;
         email: string;
-        role?: 'signer' | 'copy';
+        role?: 'signer' | 'approver' | 'copy';
+        host_email?: string;
     }>;
     routing?: 'in_order' | 'at_once';
     fields?: Array<{
@@ -30,6 +31,10 @@ export type CreateEnvelope = {
         y: number;
         width: number;
         height: number;
+        shown_when?: {
+            field: number;
+            checked: boolean;
+        };
     } | {
         kind: 'initials';
         recipient: number;
@@ -39,6 +44,10 @@ export type CreateEnvelope = {
         y: number;
         width: number;
         height: number;
+        shown_when?: {
+            field: number;
+            checked: boolean;
+        };
     } | {
         kind: 'date';
         recipient: number;
@@ -48,6 +57,10 @@ export type CreateEnvelope = {
         y: number;
         width: number;
         height: number;
+        shown_when?: {
+            field: number;
+            checked: boolean;
+        };
     } | {
         kind: 'name';
         recipient: number;
@@ -57,6 +70,10 @@ export type CreateEnvelope = {
         y: number;
         width: number;
         height: number;
+        shown_when?: {
+            field: number;
+            checked: boolean;
+        };
     } | {
         kind: 'text';
         recipient: number;
@@ -66,6 +83,10 @@ export type CreateEnvelope = {
         y: number;
         width: number;
         height: number;
+        shown_when?: {
+            field: number;
+            checked: boolean;
+        };
         value?: string;
     } | {
         kind: 'checkbox';
@@ -76,7 +97,25 @@ export type CreateEnvelope = {
         y: number;
         width: number;
         height: number;
+        shown_when?: {
+            field: number;
+            checked: boolean;
+        };
         value?: boolean;
+    } | {
+        kind: 'attachment';
+        recipient: number;
+        document: number;
+        page: number;
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+        shown_when?: {
+            field: number;
+            checked: boolean;
+        };
+        label?: string;
     }>;
     expires_at: string;
 };
@@ -98,7 +137,8 @@ export type EnvelopeCreated = {
         order: number;
         name: string;
         email: string;
-        role: 'signer' | 'copy';
+        role: 'signer' | 'approver' | 'copy';
+        host_email: string | null;
     }>;
 };
 
@@ -130,12 +170,138 @@ export type Envelope = {
         order: number;
         name: string;
         email: string;
-        role: 'signer' | 'copy';
-        status: 'pending' | 'opened' | 'adopted' | 'signed' | 'declined';
+        role: 'signer' | 'approver' | 'copy';
+        host_email: string | null;
+        status: 'pending' | 'opened' | 'adopted' | 'signed' | 'approved' | 'declined' | 'handed_off';
         signed_at: string | null;
+        approved_at: string | null;
         declined_at: string | null;
         decline_reason: string | null;
+        handed_off_at: string | null;
+        handed_off_to: string | null;
     }>;
+};
+
+export type Connection = {
+    organization: {
+        name: string;
+    };
+};
+
+export type SigningRequestPage = {
+    data: Array<{
+        id: string;
+        title: string;
+        sender: {
+            name: string;
+        };
+        expires_at: string;
+    }>;
+    has_more: boolean;
+    next_cursor: string | null;
+    previous_cursor: string | null;
+};
+
+export type SigningRequest = {
+    envelope: {
+        id: string;
+        title: string;
+        status: 'sent' | 'signed' | 'completed' | 'expired' | 'voided' | 'declined';
+        expires_at: string;
+    };
+    sender: {
+        name: string;
+    };
+    recipient: {
+        id: string;
+        order: number;
+        name: string;
+        email: string;
+        role: 'signer' | 'approver' | 'copy';
+        status: 'pending' | 'opened' | 'adopted' | 'signed' | 'approved' | 'declined' | 'handed_off';
+    };
+    fields: Array<{
+        id: string;
+        kind: 'signature' | 'initials' | 'date' | 'name' | 'text' | 'checkbox' | 'attachment';
+        document_id: string;
+        page: number;
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+        text: string | null;
+        checked: boolean | null;
+        shown_when: {
+            field_id: string;
+            checked: boolean;
+        } | null;
+        label: string | null;
+        attached: {
+            sha256: string;
+            name: string;
+            pages: number;
+        } | null;
+        max_bytes: number | null;
+    }>;
+    documents: Array<{
+        id: string;
+        name: string;
+        content_type: 'application/pdf';
+        size_bytes: number;
+        sha256: string;
+        link: {
+            url: string;
+            expires_at: string;
+        };
+    }>;
+    filled: Array<{
+        id: string;
+        kind: 'signature' | 'initials' | 'date' | 'name' | 'text' | 'checkbox' | 'attachment';
+        document_id: string;
+        page: number;
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+        value: {
+            kind: 'text';
+            text: string;
+        } | {
+            kind: 'day';
+            day: string;
+        } | {
+            kind: 'checkbox';
+            checked: boolean;
+        } | {
+            kind: 'file';
+            name: string;
+        } | {
+            kind: 'mark';
+            mark_sha256: string;
+            signer: {
+                name: string;
+            };
+        };
+    }>;
+};
+
+export type SignSigningRequest = {
+    fields?: Array<{
+        field: string;
+        text: string;
+    } | {
+        field: string;
+        checked: boolean;
+    }>;
+    time_zone?: string;
+    instruction?: string;
+    reference?: string;
+};
+
+export type Signed = {
+    recipient_status: 'pending' | 'opened' | 'adopted' | 'signed' | 'approved' | 'declined' | 'handed_off';
+    envelope_status: 'sent' | 'signed' | 'completed' | 'expired' | 'voided' | 'declined';
+    signed_at: string;
 };
 
 export type SearchEnvelopes = {
@@ -206,6 +372,7 @@ export type CreateEnvelopeFromTemplate = {
     recipients: Array<{
         name: string;
         email: string;
+        host_email?: string;
     }>;
     expires_at: string;
 };
@@ -243,11 +410,15 @@ export type WebhookEvent = {
             order: number;
             name: string;
             email: string;
-            role: 'signer' | 'copy';
-            status: 'pending' | 'opened' | 'adopted' | 'signed' | 'declined';
+            role: 'signer' | 'approver' | 'copy';
+            host_email: string | null;
+            status: 'pending' | 'opened' | 'adopted' | 'signed' | 'approved' | 'declined' | 'handed_off';
             signed_at: string | null;
+            approved_at: string | null;
             declined_at: string | null;
             decline_reason: string | null;
+            handed_off_at: string | null;
+            handed_off_to: string | null;
         }>;
     };
 };
@@ -270,9 +441,166 @@ export type DraftCreated = {
     expires_at: string;
 };
 
+export type CreateWebhook = {
+    /**
+     * A webhook takes an https address on port 443 whose host resolves only to public addresses.
+     */
+    url: string;
+    events: Array<'envelope.completed' | 'envelope.declined' | 'envelope.expired' | 'envelope.voided' | 'recipient.signed' | 'recipient.approved' | 'recipient.handed_off'>;
+};
+
+export type WebhookCreated = {
+    id: string;
+    url: string;
+    events: Array<'envelope.completed' | 'envelope.declined' | 'envelope.expired' | 'envelope.voided' | 'recipient.signed' | 'recipient.approved' | 'recipient.handed_off'>;
+    created_at: string;
+    secret: string | null;
+};
+
+export type RecipientSignedEvent = {
+    id: string;
+    type: 'recipient.signed';
+    api_version: '2026-09-26';
+    created_at: string;
+    data: {
+        id: string;
+        title: string;
+        status: 'sent' | 'signed' | 'completed' | 'expired' | 'voided' | 'declined';
+        seal_failure: {
+            code: 'credential_unconfigured' | 'signer_unavailable' | 'signer_certificate_invalid' | 'timestamp_missing' | 'timestamp_invalid' | 'signature_invalid' | 'signature_too_large' | 'document_altered' | 'document_unreadable' | 'document_missing' | 'storage_unavailable' | 'ledger_unverified' | 'fields_mismatch' | 'final_document_invalid';
+            failed_at: string;
+        } | null;
+        sealed_copy: {
+            size_bytes: number;
+            sha256: string;
+            sealed_at: string;
+        } | null;
+        routing: 'in_order' | 'at_once';
+        created_at: string;
+        expires_at: string;
+        documents: Array<{
+            id: string;
+            name: string;
+            content_type: 'application/pdf';
+            size_bytes: number;
+            sha256: string;
+        }>;
+        recipients: Array<{
+            id: string;
+            order: number;
+            name: string;
+            email: string;
+            role: 'signer' | 'approver' | 'copy';
+            host_email: string | null;
+            status: 'pending' | 'opened' | 'adopted' | 'signed' | 'approved' | 'declined' | 'handed_off';
+            signed_at: string | null;
+            approved_at: string | null;
+            declined_at: string | null;
+            decline_reason: string | null;
+            handed_off_at: string | null;
+            handed_off_to: string | null;
+        }>;
+        recipient_id: string;
+    };
+};
+
+export type RecipientApprovedEvent = {
+    id: string;
+    type: 'recipient.approved';
+    api_version: '2026-09-26';
+    created_at: string;
+    data: {
+        id: string;
+        title: string;
+        status: 'sent' | 'signed' | 'completed' | 'expired' | 'voided' | 'declined';
+        seal_failure: {
+            code: 'credential_unconfigured' | 'signer_unavailable' | 'signer_certificate_invalid' | 'timestamp_missing' | 'timestamp_invalid' | 'signature_invalid' | 'signature_too_large' | 'document_altered' | 'document_unreadable' | 'document_missing' | 'storage_unavailable' | 'ledger_unverified' | 'fields_mismatch' | 'final_document_invalid';
+            failed_at: string;
+        } | null;
+        sealed_copy: {
+            size_bytes: number;
+            sha256: string;
+            sealed_at: string;
+        } | null;
+        routing: 'in_order' | 'at_once';
+        created_at: string;
+        expires_at: string;
+        documents: Array<{
+            id: string;
+            name: string;
+            content_type: 'application/pdf';
+            size_bytes: number;
+            sha256: string;
+        }>;
+        recipients: Array<{
+            id: string;
+            order: number;
+            name: string;
+            email: string;
+            role: 'signer' | 'approver' | 'copy';
+            host_email: string | null;
+            status: 'pending' | 'opened' | 'adopted' | 'signed' | 'approved' | 'declined' | 'handed_off';
+            signed_at: string | null;
+            approved_at: string | null;
+            declined_at: string | null;
+            decline_reason: string | null;
+            handed_off_at: string | null;
+            handed_off_to: string | null;
+        }>;
+        recipient_id: string;
+    };
+};
+
+export type RecipientHandedOffEvent = {
+    id: string;
+    type: 'recipient.handed_off';
+    api_version: '2026-09-26';
+    created_at: string;
+    data: {
+        id: string;
+        title: string;
+        status: 'sent' | 'signed' | 'completed' | 'expired' | 'voided' | 'declined';
+        seal_failure: {
+            code: 'credential_unconfigured' | 'signer_unavailable' | 'signer_certificate_invalid' | 'timestamp_missing' | 'timestamp_invalid' | 'signature_invalid' | 'signature_too_large' | 'document_altered' | 'document_unreadable' | 'document_missing' | 'storage_unavailable' | 'ledger_unverified' | 'fields_mismatch' | 'final_document_invalid';
+            failed_at: string;
+        } | null;
+        sealed_copy: {
+            size_bytes: number;
+            sha256: string;
+            sealed_at: string;
+        } | null;
+        routing: 'in_order' | 'at_once';
+        created_at: string;
+        expires_at: string;
+        documents: Array<{
+            id: string;
+            name: string;
+            content_type: 'application/pdf';
+            size_bytes: number;
+            sha256: string;
+        }>;
+        recipients: Array<{
+            id: string;
+            order: number;
+            name: string;
+            email: string;
+            role: 'signer' | 'approver' | 'copy';
+            host_email: string | null;
+            status: 'pending' | 'opened' | 'adopted' | 'signed' | 'approved' | 'declined' | 'handed_off';
+            signed_at: string | null;
+            approved_at: string | null;
+            declined_at: string | null;
+            decline_reason: string | null;
+            handed_off_at: string | null;
+            handed_off_to: string | null;
+        }>;
+        recipient_id: string;
+    };
+};
+
 export type ApiError = {
     error: {
-        code: 'invalid_request' | 'parameter_unknown' | 'unauthorized' | 'forbidden' | 'not_found' | 'conflict' | 'link_invalid' | 'link_used' | 'already_signed' | 'not_your_turn' | 'envelope_expired' | 'envelope_closed' | 'signature_required' | 'mark_invalid' | 'field_value_required' | 'field_entry_invalid' | 'envelope_payment_required' | 'version_invalid' | 'cursor_invalid' | 'sign_in_unavailable' | 'idempotency_key_missing' | 'idempotency_key_in_use' | 'idempotency_key_reused' | 'rate_limit_exceeded' | 'service_unavailable' | 'request_timeout' | 'code_required' | 'code_invalid' | 'code_closed' | 'document_not_convertible' | 'webhook_url_refused' | 'document_url_refused' | 'document_unavailable' | 'document_mismatch' | 'origin_refused' | 'org_changed' | 'internal';
+        code: 'invalid_request' | 'parameter_unknown' | 'unauthorized' | 'forbidden' | 'not_found' | 'conflict' | 'signing_limit_required' | 'link_invalid' | 'link_used' | 'already_signed' | 'already_approved' | 'already_handed_off' | 'not_your_turn' | 'envelope_expired' | 'envelope_closed' | 'signature_required' | 'mark_invalid' | 'field_value_required' | 'field_entry_invalid' | 'envelope_payment_required' | 'version_invalid' | 'cursor_invalid' | 'sign_in_unavailable' | 'idempotency_key_missing' | 'idempotency_key_in_use' | 'idempotency_key_reused' | 'rate_limit_exceeded' | 'service_unavailable' | 'request_timeout' | 'code_required' | 'hand_over_required' | 'code_invalid' | 'code_closed' | 'document_not_convertible' | 'webhook_url_refused' | 'document_url_refused' | 'document_unavailable' | 'document_mismatch' | 'origin_refused' | 'org_changed' | 'internal';
         message: string;
         details?: unknown;
         request_id: string;
@@ -743,7 +1071,7 @@ export type CreateSigningSessionErrors = {
      */
     409: ApiError;
     /**
-     * `already_signed`, `envelope_expired`, `envelope_closed` or `code_closed`.
+     * `already_signed`, `already_approved`, `already_handed_off`, `envelope_expired`, `envelope_closed` or `code_closed`.
      */
     410: ApiError;
     /**
@@ -919,6 +1247,354 @@ export type CreateDraftResponses = {
 
 export type CreateDraftResponse = CreateDraftResponses[keyof CreateDraftResponses];
 
+export type GetConnectionData = {
+    body?: never;
+    headers?: {
+        /**
+         * A released version of the API; the org's own when none is sent.
+         */
+        'Xip-Version'?: '2026-09-26';
+    };
+    path?: never;
+    query?: never;
+    url: '/connection';
+};
+
+export type GetConnectionErrors = {
+    /**
+     * `invalid_request`, `parameter_unknown` or `version_invalid`.
+     */
+    400: ApiError;
+    /**
+     * `unauthorized`.
+     */
+    401: ApiError;
+    /**
+     * `rate_limit_exceeded`.
+     */
+    429: ApiError;
+    /**
+     * `internal`.
+     */
+    500: ApiError;
+    /**
+     * `service_unavailable`.
+     */
+    503: ApiError;
+};
+
+export type GetConnectionError = GetConnectionErrors[keyof GetConnectionErrors];
+
+export type GetConnectionResponses = {
+    /**
+     * OK
+     */
+    200: Connection;
+};
+
+export type GetConnectionResponse = GetConnectionResponses[keyof GetConnectionResponses];
+
+export type ListSigningRequestsData = {
+    body?: never;
+    headers?: {
+        /**
+         * A released version of the API; the org's own when none is sent.
+         */
+        'Xip-Version'?: '2026-09-26';
+    };
+    path?: never;
+    query?: {
+        starting_after?: string;
+        ending_before?: string;
+        limit?: number;
+    };
+    url: '/signing-requests';
+};
+
+export type ListSigningRequestsErrors = {
+    /**
+     * `invalid_request`, `parameter_unknown`, `cursor_invalid` or `version_invalid`.
+     */
+    400: ApiError;
+    /**
+     * `unauthorized`.
+     */
+    401: ApiError;
+    /**
+     * `signing_limit_required`.
+     */
+    403: ApiError;
+    /**
+     * `rate_limit_exceeded`.
+     */
+    429: ApiError;
+    /**
+     * `internal`.
+     */
+    500: ApiError;
+    /**
+     * `service_unavailable`.
+     */
+    503: ApiError;
+};
+
+export type ListSigningRequestsError = ListSigningRequestsErrors[keyof ListSigningRequestsErrors];
+
+export type ListSigningRequestsResponses = {
+    /**
+     * OK
+     */
+    200: SigningRequestPage;
+};
+
+export type ListSigningRequestsResponse = ListSigningRequestsResponses[keyof ListSigningRequestsResponses];
+
+export type GetSigningRequestData = {
+    body?: never;
+    headers?: {
+        /**
+         * A released version of the API; the org's own when none is sent.
+         */
+        'Xip-Version'?: '2026-09-26';
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/signing-requests/{id}';
+};
+
+export type GetSigningRequestErrors = {
+    /**
+     * `invalid_request`, `parameter_unknown` or `version_invalid`.
+     */
+    400: ApiError;
+    /**
+     * `unauthorized`.
+     */
+    401: ApiError;
+    /**
+     * `signing_limit_required`.
+     */
+    403: ApiError;
+    /**
+     * `not_found`.
+     */
+    404: ApiError;
+    /**
+     * `rate_limit_exceeded`.
+     */
+    429: ApiError;
+    /**
+     * `internal`.
+     */
+    500: ApiError;
+    /**
+     * `service_unavailable`.
+     */
+    503: ApiError;
+};
+
+export type GetSigningRequestError = GetSigningRequestErrors[keyof GetSigningRequestErrors];
+
+export type GetSigningRequestResponses = {
+    /**
+     * OK
+     */
+    200: SigningRequest;
+};
+
+export type GetSigningRequestResponse = GetSigningRequestResponses[keyof GetSigningRequestResponses];
+
+export type SignSigningRequestData = {
+    body: SignSigningRequest;
+    headers: {
+        /**
+         * A key you make for this request, at most 255 characters.
+         */
+        'Idempotency-Key': string;
+        /**
+         * A released version of the API; the org's own when none is sent.
+         */
+        'Xip-Version'?: '2026-09-26';
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/signing-requests/{id}/sign';
+};
+
+export type SignSigningRequestErrors = {
+    /**
+     * `invalid_request`, `parameter_unknown`, `idempotency_key_missing` or `version_invalid`.
+     */
+    400: ApiError;
+    /**
+     * `unauthorized`.
+     */
+    401: ApiError;
+    /**
+     * `signing_limit_required`.
+     */
+    403: ApiError;
+    /**
+     * `not_found`.
+     */
+    404: ApiError;
+    /**
+     * `conflict` or `idempotency_key_in_use`.
+     */
+    409: ApiError;
+    /**
+     * `mark_invalid`, `field_value_required`, `field_entry_invalid` or `idempotency_key_reused`.
+     */
+    422: ApiError;
+    /**
+     * `rate_limit_exceeded`.
+     */
+    429: ApiError;
+    /**
+     * `internal`.
+     */
+    500: ApiError;
+    /**
+     * `service_unavailable`.
+     */
+    503: ApiError;
+};
+
+export type SignSigningRequestError = SignSigningRequestErrors[keyof SignSigningRequestErrors];
+
+export type SignSigningRequestResponses = {
+    /**
+     * OK
+     */
+    200: Signed;
+};
+
+export type SignSigningRequestResponse = SignSigningRequestResponses[keyof SignSigningRequestResponses];
+
+export type CreateWebhookData = {
+    body: CreateWebhook;
+    headers: {
+        /**
+         * A key you make for this request, at most 255 characters.
+         */
+        'Idempotency-Key': string;
+        /**
+         * A released version of the API; the org's own when none is sent.
+         */
+        'Xip-Version'?: '2026-09-26';
+    };
+    path?: never;
+    query?: never;
+    url: '/webhooks';
+};
+
+export type CreateWebhookErrors = {
+    /**
+     * `invalid_request`, `parameter_unknown`, `idempotency_key_missing` or `version_invalid`.
+     */
+    400: ApiError;
+    /**
+     * `unauthorized`.
+     */
+    401: ApiError;
+    /**
+     * `conflict` or `idempotency_key_in_use`.
+     */
+    409: ApiError;
+    /**
+     * `invalid_request`.
+     */
+    413: ApiError;
+    /**
+     * `invalid_request`.
+     */
+    415: ApiError;
+    /**
+     * `webhook_url_refused` or `idempotency_key_reused`.
+     */
+    422: ApiError;
+    /**
+     * `rate_limit_exceeded`.
+     */
+    429: ApiError;
+    /**
+     * `internal`.
+     */
+    500: ApiError;
+    /**
+     * `service_unavailable`.
+     */
+    503: ApiError;
+};
+
+export type CreateWebhookError = CreateWebhookErrors[keyof CreateWebhookErrors];
+
+export type CreateWebhookResponses = {
+    /**
+     * Created
+     */
+    201: WebhookCreated;
+};
+
+export type CreateWebhookResponse = CreateWebhookResponses[keyof CreateWebhookResponses];
+
+export type DeleteWebhookData = {
+    body?: never;
+    headers?: {
+        /**
+         * A released version of the API; the org's own when none is sent.
+         */
+        'Xip-Version'?: '2026-09-26';
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/webhooks/{id}';
+};
+
+export type DeleteWebhookErrors = {
+    /**
+     * `invalid_request`, `parameter_unknown` or `version_invalid`.
+     */
+    400: ApiError;
+    /**
+     * `unauthorized`.
+     */
+    401: ApiError;
+    /**
+     * `not_found`.
+     */
+    404: ApiError;
+    /**
+     * `rate_limit_exceeded`.
+     */
+    429: ApiError;
+    /**
+     * `internal`.
+     */
+    500: ApiError;
+    /**
+     * `service_unavailable`.
+     */
+    503: ApiError;
+};
+
+export type DeleteWebhookError = DeleteWebhookErrors[keyof DeleteWebhookErrors];
+
+export type DeleteWebhookResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteWebhookResponse = DeleteWebhookResponses[keyof DeleteWebhookResponses];
+
 export type EnvelopeCompletedWebhookPayload = WebhookEvent;
 
 export type EnvelopeCompletedWebhookRequest = {
@@ -951,6 +1627,33 @@ export type EnvelopeVoidedWebhookPayload = WebhookEvent;
 export type EnvelopeVoidedWebhookRequest = {
     body: EnvelopeVoidedWebhookPayload;
     key: 'envelope.voided';
+    path?: never;
+    query?: never;
+};
+
+export type RecipientSignedWebhookPayload = RecipientSignedEvent;
+
+export type RecipientSignedWebhookRequest = {
+    body: RecipientSignedWebhookPayload;
+    key: 'recipient.signed';
+    path?: never;
+    query?: never;
+};
+
+export type RecipientApprovedWebhookPayload = RecipientApprovedEvent;
+
+export type RecipientApprovedWebhookRequest = {
+    body: RecipientApprovedWebhookPayload;
+    key: 'recipient.approved';
+    path?: never;
+    query?: never;
+};
+
+export type RecipientHandedOffWebhookPayload = RecipientHandedOffEvent;
+
+export type RecipientHandedOffWebhookRequest = {
+    body: RecipientHandedOffWebhookPayload;
+    key: 'recipient.handed_off';
     path?: never;
     query?: never;
 };

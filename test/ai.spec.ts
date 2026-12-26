@@ -1,3 +1,4 @@
+import { asSchema } from 'ai';
 import { describe, expect, it } from 'vitest';
 import { sendEnvelopeTool, xipsignTools } from '../src/ai.js';
 import { XipSign } from '../src/index.js';
@@ -99,6 +100,24 @@ describe('the tool that sends', () => {
     const runs = Date.parse(body.expires_at) - Date.now();
     expect(runs).toBeGreaterThan(13.9 * DAY_MS);
     expect(runs).toBeLessThanOrEqual(14 * DAY_MS);
+  });
+
+  it('offers the model an approver beside a signer and a copy, and sends the one it names', async () => {
+    const { xipsign, requests } = client();
+    const send = sendEnvelopeTool(xipsign, async () => PDF);
+    const recipients = [
+      { name: 'Jordan Reyes', email: 'jordan.reyes@example.com', role: 'signer' },
+      { name: 'Riley Chen', email: 'riley.chen@example.com', role: 'approver' },
+    ];
+
+    await run(send, { title: 'Closing agreement', document: 'a.pdf', recipients });
+
+    expect(await asSchema(send.inputSchema).jsonSchema).toMatchObject({
+      properties: {
+        recipients: { items: { properties: { role: { enum: ['signer', 'approver', 'copy'] } } } },
+      },
+    });
+    expect(((await requests[0]!.json()) as { recipients: unknown }).recipients).toEqual(recipients);
   });
 
   it('keeps the expiry the model names', async () => {

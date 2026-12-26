@@ -1,13 +1,16 @@
 /**
  * Writes src/answer-shapes.gen.ts from openapi.json: for each operation, by its method and its path
  * as the SDK sends them, the SDK's method that calls it and the shape of the answer it gives where
- * the call goes through; and the shape of the API's refusal. A call hands an answer on only where
- * its body is one of these (src/answers.ts). A shape keeps what says which JSON a value is: its
+ * the call goes through, or null where it gives a 204 with no body, as removing a webhook does; and
+ * the shape of the API's refusal. A call hands an answer on only where its body is one of these, or
+ * its status is that 204 (src/answers.ts). A shape keeps what says which JSON a value is: its
  * types, its members, the members it needs, its items and its branches. It drops what says what a
  * value means, such as a format, a pattern, a bound or an enum, since the API may add a value an
- * older SDK doesn't name. A keyword it neither keeps nor drops stops the script, so that a document
- * that comes to say more than the check reads is looked at. `pnpm generate` runs it after
- * scripts/api-version.mjs.
+ * older SDK doesn't name. Where a member's const tells branches apart, the shape keeps that member
+ * and its values as their tag: a value of a kind they name is held to that kind's branch, and one
+ * of a kind the API adds later is taken. A keyword it neither keeps nor drops stops the script, so
+ * that a document that comes to say more than the check reads is looked at. `pnpm generate` runs it
+ * after scripts/api-version.mjs.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -63,6 +66,21 @@ const DROPPED = new Set([
   'writeOnly',
 ]);
 
+/**
+ * What tells `branches` apart: a member each of them needs, with a const string of its own in each,
+ * and those strings. Undefined where no member does.
+ */
+function tagOf(branches) {
+  for (const name of branches[0]?.required ?? []) {
+    const values = branches.map((branch) =>
+      branch.required?.includes(name) ? branch.properties?.[name]?.const : undefined,
+    );
+    const apart = new Set(values).size === values.length;
+    if (apart && values.every((value) => typeof value === 'string')) return { name, values };
+  }
+  return undefined;
+}
+
 /** The shape of `schema`, found at `at`, with each reference it makes put in its place. */
 function shapeOf(schema, at, references = []) {
   if (typeof schema !== 'object' || schema === null || Array.isArray(schema)) {
@@ -103,6 +121,8 @@ function shapeOf(schema, at, references = []) {
       shape[keyword] = value.map((branch, index) =>
         shapeOf(branch, `${at}.${keyword}[${index}]`, references),
       );
+      const tag = tagOf(value);
+      if (tag !== undefined) shape.tag = tag;
     } else if (keyword === 'additionalProperties') {
       // true or false lets a member the document doesn't name through, since the API may add one.
       if (typeof value === 'object') {
@@ -129,9 +149,12 @@ for (const [path, item] of Object.entries(document.paths ?? {})) {
     if (typeof operation.operationId !== 'string') throw new Error(`${at} gives no operationId`);
     const statuses = Object.keys(operation.responses ?? {});
     const through = statuses.filter((status) => /^2\d\d$/.test(status));
-    if (through.length !== 1 || jsonSchema(operation.responses[through[0]]) === undefined) {
+    const answered = operation.responses[through[0]];
+    // A removal answers 204 and no body, so there is no shape to hold it to, only its status.
+    const bodiless = through[0] === '204' && Object.keys(answered.content ?? {}).length === 0;
+    if (through.length !== 1 || (!bodiless && jsonSchema(answered) === undefined)) {
       throw new Error(
-        `${at} answers ${through.join(', ') || 'no 2xx'}, where the check reads one 2xx in JSON`,
+        `${at} answers ${through.join(', ') || 'no 2xx'}, where the check reads one 2xx in JSON, or a 204`,
       );
     }
     for (const status of statuses.filter((status) => status !== through[0])) {
@@ -141,7 +164,7 @@ for (const [path, item] of Object.entries(document.paths ?? {})) {
     }
     operations[at] = {
       name: operation.operationId,
-      answer: shapeOf(jsonSchema(operation.responses[through[0]]), `${at} ${through[0]}`),
+      answer: bodiless ? null : shapeOf(jsonSchema(answered), `${at} ${through[0]}`),
     };
   }
 }

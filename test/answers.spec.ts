@@ -7,8 +7,9 @@ import { type Answer, operations, standIn } from './stand-in.js';
 /**
  * What a call hands on: an answer only where its whole body is one JSON value of the shape the
  * API's document gives it, the operation's answer where the call went through and the API's
- * refusal where it didn't. Any other answer is an UnreadableAnswerError with the answer's status
- * and headers, Retry-After among them.
+ * refusal where it didn't, or, for an operation that answers with no body, where its status is 204.
+ * Any other answer is an UnreadableAnswerError with the answer's status and headers, Retry-After
+ * among them.
  */
 
 /** The envelope each call names. */
@@ -116,6 +117,116 @@ describe('an answer', () => {
     const { data } = await new XipSign({ apiKey: 'key-a', fetch }).getEnvelope(ENVELOPE);
 
     expect(data).toEqual(envelope);
+  });
+
+  it('names an approver who approved and a turn handed on, as the SDK’s types hold them', async () => {
+    const recipient = (envelope['recipients'] as Array<Record<string, unknown>>)[0]!;
+    const answer = {
+      ...envelope,
+      recipients: [
+        {
+          ...recipient,
+          role: 'approver',
+          status: 'approved',
+          approved_at: '2026-12-10T21:12:04.000Z',
+        },
+        {
+          ...recipient,
+          status: 'handed_off',
+          handed_off_at: '2026-12-10T21:12:04.000Z',
+          handed_off_to: '01JF8Q4ZK3M7T2V9W5X1YH0RAK',
+        },
+        { ...recipient, role: 'signer', host_email: 'casey.morgan@example.com' },
+      ],
+    };
+    const { fetch } = standIn({ status: 200, body: answer });
+    const { data } = await new XipSign({ apiKey: 'key-a', fetch }).getEnvelope(ENVELOPE);
+
+    const approved = data!.recipients.filter(
+      (each) => each.role === 'approver' && each.status === 'approved',
+    );
+    const handedOn = data!.recipients.filter((each) => each.status === 'handed_off');
+    expect(approved.map((each) => each.approved_at)).toEqual(['2026-12-10T21:12:04.000Z']);
+    expect(handedOn.map((each) => each.handed_off_to)).toEqual(['01JF8Q4ZK3M7T2V9W5X1YH0RAK']);
+    expect(data!.recipients.at(-1)!.host_email).toBe('casey.morgan@example.com');
+  });
+
+  it('is handed on with a role, a status or a field’s kind added later', async () => {
+    const recipient = (envelope['recipients'] as Array<Record<string, unknown>>)[0]!;
+    const later = {
+      ...envelope,
+      recipients: [{ ...recipient, role: 'witness', status: 'sealed', nickname: 'added later' }],
+    };
+    const read = standIn({ status: 200, body: later });
+    const { data } = await new XipSign({ apiKey: 'key-a', fetch: read.fetch }).getEnvelope(
+      ENVELOPE,
+    );
+    expect(data).toEqual(later);
+
+    const waiting = operations.find((operation) => operation.id === 'getSigningRequest')!
+      .example as { fields: Array<Record<string, unknown>> };
+    const fields = [{ ...waiting.fields[0], kind: 'stamp', note: 'added later' }];
+    const signing = standIn({ status: 200, body: { ...waiting, fields } });
+    const request = await new XipSign({ apiKey: 'key-a', fetch: signing.fetch }).getSigningRequest(
+      ENVELOPE,
+    );
+    expect(request.data).toEqual({ ...waiting, fields });
+  });
+
+  it('is handed on with a filled value of a later kind, and holds a named one to its own', async () => {
+    const waiting = operations.find((operation) => operation.id === 'getSigningRequest')!
+      .example as { filled: Array<Record<string, unknown>> };
+    const filled = (value: Record<string, unknown>) => ({
+      ...waiting,
+      filled: [{ ...waiting.filled[0], kind: value['kind'], value }],
+    });
+
+    const later = filled({ kind: 'rating', stars: 5 });
+    const read = standIn({ status: 200, body: later });
+    const { data } = await new XipSign({ apiKey: 'key-a', fetch: read.fetch }).getSigningRequest(
+      ENVELOPE,
+    );
+    expect(data).toEqual(later);
+
+    // A day's member, under the kind of a text.
+    const short = standIn({ status: 200, body: filled({ kind: 'text', day: '2026-12-10' }) });
+    const call = new XipSign({ apiKey: 'key-a', fetch: short.fetch }).getSigningRequest(ENVELOPE);
+    await expect(call).rejects.toBeInstanceOf(UnreadableAnswerError);
+  });
+
+  it('that is a refusal with a code added later is its refusal', async () => {
+    const refusal = {
+      error: { code: 'a_code_added_later', message: 'stand-in', request_id: 'req_1' },
+    };
+    const { fetch } = standIn({ status: 409, body: refusal });
+    const { error } = await new XipSign({ apiKey: 'key-a', fetch }).getEnvelope(ENVELOPE);
+
+    expect(error).toEqual(refusal);
+  });
+
+  it('with no body is the whole answer of a webhook’s removal only as a 204', async () => {
+    const webhook = { path: { id: 'wh_1' } };
+    const removed = await new XipSign({ apiKey: 'key-a', fetch: standIn().fetch }).deleteWebhook(
+      webhook,
+    );
+    expect(removed.error).toBeUndefined();
+    expect(removed.response!.status).toBe(204);
+
+    for (const answer of [
+      { status: 200, body: '<html><body>Welcome</body></html>' },
+      { status: 200, body: '' },
+      { status: 200, body: {} },
+    ]) {
+      const { fetch } = standIn(answer);
+      const call = new XipSign({ apiKey: 'key-a', fetch }).deleteWebhook(webhook);
+
+      await expect(call).rejects.toBeInstanceOf(UnreadableAnswerError);
+    }
+
+    const notFound = { error: { code: 'not_found', message: 'stand-in', request_id: 'req_1' } };
+    const { fetch } = standIn({ status: 404, body: notFound });
+    const missing = await new XipSign({ apiKey: 'key-a', fetch }).deleteWebhook(webhook);
+    expect(missing.error).toEqual(notFound);
   });
 
   it('that never came throws as the runtime gives it', async () => {

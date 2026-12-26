@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { ConvertDocumentData, ConvertDocumentErrors, ConvertDocumentResponses, CreateDraftData, CreateDraftErrors, CreateDraftResponses, CreateEnvelopeData, CreateEnvelopeErrors, CreateEnvelopeFromTemplateData, CreateEnvelopeFromTemplateErrors, CreateEnvelopeFromTemplateResponses, CreateEnvelopeResponses, CreateSigningSessionData, CreateSigningSessionErrors, CreateSigningSessionResponses, GetEnvelopeData, GetEnvelopeErrors, GetEnvelopeResponses, GetSealedCopyData, GetSealedCopyErrors, GetSealedCopyResponses, ListEnvelopesData, ListEnvelopesErrors, ListEnvelopesResponses, SearchEnvelopesData, SearchEnvelopesErrors, SearchEnvelopesResponses, VoidEnvelopeData, VoidEnvelopeErrors, VoidEnvelopeResponses } from './types.gen.js';
+import type { ConvertDocumentData, ConvertDocumentErrors, ConvertDocumentResponses, CreateDraftData, CreateDraftErrors, CreateDraftResponses, CreateEnvelopeData, CreateEnvelopeErrors, CreateEnvelopeFromTemplateData, CreateEnvelopeFromTemplateErrors, CreateEnvelopeFromTemplateResponses, CreateEnvelopeResponses, CreateSigningSessionData, CreateSigningSessionErrors, CreateSigningSessionResponses, CreateWebhookData, CreateWebhookErrors, CreateWebhookResponses, DeleteWebhookData, DeleteWebhookErrors, DeleteWebhookResponses, GetConnectionData, GetConnectionErrors, GetConnectionResponses, GetEnvelopeData, GetEnvelopeErrors, GetEnvelopeResponses, GetSealedCopyData, GetSealedCopyErrors, GetSealedCopyResponses, GetSigningRequestData, GetSigningRequestErrors, GetSigningRequestResponses, ListEnvelopesData, ListEnvelopesErrors, ListEnvelopesResponses, ListSigningRequestsData, ListSigningRequestsErrors, ListSigningRequestsResponses, SearchEnvelopesData, SearchEnvelopesErrors, SearchEnvelopesResponses, SignSigningRequestData, SignSigningRequestErrors, SignSigningRequestResponses, VoidEnvelopeData, VoidEnvelopeErrors, VoidEnvelopeResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -64,7 +64,11 @@ export class XipSignApi extends HeyApiClient {
      */
     public listEnvelopes<ThrowOnError extends boolean = false>(options?: Options<ListEnvelopesData, ThrowOnError>): RequestResult<ListEnvelopesResponses, ListEnvelopesErrors, ThrowOnError> {
         return (options?.client ?? this.client).get<ListEnvelopesResponses, ListEnvelopesErrors, ThrowOnError>({
-            security: [{ scheme: 'bearer', type: 'http' }],
+            security: [{
+                    key: 'bearerAuth',
+                    scheme: 'bearer',
+                    type: 'http'
+                }],
             url: '/envelopes',
             ...options
         });
@@ -73,11 +77,15 @@ export class XipSignApi extends HeyApiClient {
     /**
      * Create an envelope
      *
-     * The document is at most 25 MiB, which the request holds as base64. XipSign keeps its own copy of the document, which the signer is shown and which is sealed: the envelope's documents give that copy's size_bytes and sha256. A document is at most 2000 pages. One XipSign does not take answers invalid_request, whose details give its place as document and a reason: unreadable, signed, too_many_pages. An org's envelopes are limited, and so are those to one recipient's address: past a limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id.
+     * The document is at most 25 MiB, which the request holds as base64. XipSign keeps its own copy of the document, which the signer is shown and which is sealed: the envelope's documents give that copy's size_bytes and sha256. A document is at most 2000 pages. One XipSign does not take answers invalid_request, whose details give its place as document and a reason: unreadable, signed, too_many_pages. A field with shown_when shows only while the checkbox it names, by its place in fields from 1, is checked where checked is true, or is not checked where checked is false: the checkbox is another field of the same recipient and has no shown_when of its own. A field that is not showing needs no value and is not in the sealed copy. A value given to a field that the sender's own checkbox keeps from ever showing answers invalid_request. A field of kind attachment asks its signer for one file, a PDF, JPG or PNG of at most 100 pages, in the words of its label where it has one, and an envelope holds at most 5 of them. The pages of each attached file follow the documents' in the sealed copy, before its certificate of completion. An org's envelopes are limited, and so are those to one address, counted for each recipient whose mail reaches it, the recipient's own and the host's of a signer in person: past a limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id.
      */
     public createEnvelope<ThrowOnError extends boolean = false>(options: Options<CreateEnvelopeData, ThrowOnError>): RequestResult<CreateEnvelopeResponses, CreateEnvelopeErrors, ThrowOnError> {
         return (options.client ?? this.client).post<CreateEnvelopeResponses, CreateEnvelopeErrors, ThrowOnError>({
-            security: [{ scheme: 'bearer', type: 'http' }],
+            security: [{
+                    key: 'bearerAuth',
+                    scheme: 'bearer',
+                    type: 'http'
+                }],
             url: '/envelopes',
             ...options,
             headers: {
@@ -94,7 +102,11 @@ export class XipSignApi extends HeyApiClient {
      */
     public searchEnvelopes<ThrowOnError extends boolean = false>(options: Options<SearchEnvelopesData, ThrowOnError>): RequestResult<SearchEnvelopesResponses, SearchEnvelopesErrors, ThrowOnError> {
         return (options.client ?? this.client).post<SearchEnvelopesResponses, SearchEnvelopesErrors, ThrowOnError>({
-            security: [{ scheme: 'bearer', type: 'http' }],
+            security: [{
+                    key: 'bearerAuth',
+                    scheme: 'bearer',
+                    type: 'http'
+                }],
             url: '/envelopes/search',
             ...options,
             headers: {
@@ -107,11 +119,15 @@ export class XipSignApi extends HeyApiClient {
     /**
      * Retrieve an envelope
      *
-     * Reads an envelope of the key's org and environment. Any other envelope answers not_found. An envelope every signer has signed is signed until its seal is made, and completed after. While it is signed, seal_failure holds the code and the time of the last try that did not finish, and is null before one fails and once it is completed; XipSign tries again. The codes: credential_unconfigured, no signing key is set for the environment of the envelope; signer_unavailable, the signing key did not answer; signer_certificate_invalid, the signing certificate cannot be used; timestamp_missing, no timestamp was given; timestamp_invalid, a timestamp given did not verify; signature_invalid, the signature did not verify; signature_too_large, the signature did not fit in the file; document_altered, the sealed file did not begin with the file sealed; document_unreadable, the document is not a readable PDF; document_missing, the stored document is missing or is not the one recorded; storage_unavailable, the document store did not answer; ledger_unverified, the envelope's record did not verify; fields_mismatch, a field's value is not the one the record holds; final_document_invalid, the final document cannot be drawn. Once it is completed, sealed_copy holds the size, the SHA-256 and the time of its sealed copy, and is null before.
+     * Reads an envelope of the key's org and environment. Any other envelope answers not_found. An envelope every signer has signed and every approver has approved is signed until its seal is made, and completed after; with a signer or an approver still to act it is sent. A recipient's status can end handed_off, where a signer or an approver passed their turn to another person: handed_off_to names that person, who is a recipient of their own with the same order, so two recipients can share one order, and an envelope can hold more recipients than the request that made it named. While it is signed, seal_failure holds the code and the time of the last try that did not finish, and is null before one fails and once it is completed; XipSign tries again. The codes: credential_unconfigured, no signing key is set for the environment of the envelope; signer_unavailable, the signing key did not answer; signer_certificate_invalid, the signing certificate cannot be used; timestamp_missing, no timestamp was given; timestamp_invalid, a timestamp given did not verify; signature_invalid, the signature did not verify; signature_too_large, the signature did not fit in the file; document_altered, the sealed file did not begin with the file sealed; document_unreadable, the document is not a readable PDF; document_missing, the stored document is missing or is not the one recorded; storage_unavailable, the document store did not answer; ledger_unverified, the envelope's record did not verify; fields_mismatch, a field's value is not the one the record holds; final_document_invalid, the final document cannot be drawn. Once it is completed, sealed_copy holds the size, the SHA-256 and the time of its sealed copy, and is null before.
      */
     public getEnvelope<ThrowOnError extends boolean = false>(options: Options<GetEnvelopeData, ThrowOnError>): RequestResult<GetEnvelopeResponses, GetEnvelopeErrors, ThrowOnError> {
         return (options.client ?? this.client).get<GetEnvelopeResponses, GetEnvelopeErrors, ThrowOnError>({
-            security: [{ scheme: 'bearer', type: 'http' }],
+            security: [{
+                    key: 'bearerAuth',
+                    scheme: 'bearer',
+                    type: 'http'
+                }],
             url: '/envelopes/{id}',
             ...options
         });
@@ -120,11 +136,15 @@ export class XipSignApi extends HeyApiClient {
     /**
      * Retrieve an envelope's sealed copy
      *
-     * Answers a link to download the sealed copy of a completed envelope of the key's org and environment, with its size_bytes and sha256, which the downloaded file is checked against. The file is one PDF: the signed document with its certificate of completion as its last pages. The link is good until expires_at and stops at once if the key is revoked. An envelope that is not completed answers conflict, and any other answers not_found.
+     * Answers a link to download the sealed copy of a completed envelope of the key's org and environment, with its size_bytes and sha256, which the downloaded file is checked against. The file is one PDF: the signed document, then the pages of any file a signer attached, then its certificate of completion as its last pages. The link is good until expires_at and stops at once if the key is revoked. An envelope that is not completed answers conflict, and any other answers not_found.
      */
     public getSealedCopy<ThrowOnError extends boolean = false>(options: Options<GetSealedCopyData, ThrowOnError>): RequestResult<GetSealedCopyResponses, GetSealedCopyErrors, ThrowOnError> {
         return (options.client ?? this.client).get<GetSealedCopyResponses, GetSealedCopyErrors, ThrowOnError>({
-            security: [{ scheme: 'bearer', type: 'http' }],
+            security: [{
+                    key: 'bearerAuth',
+                    scheme: 'bearer',
+                    type: 'http'
+                }],
             url: '/envelopes/{id}/sealed-copy',
             ...options
         });
@@ -137,7 +157,11 @@ export class XipSignApi extends HeyApiClient {
      */
     public voidEnvelope<ThrowOnError extends boolean = false>(options: Options<VoidEnvelopeData, ThrowOnError>): RequestResult<VoidEnvelopeResponses, VoidEnvelopeErrors, ThrowOnError> {
         return (options.client ?? this.client).post<VoidEnvelopeResponses, VoidEnvelopeErrors, ThrowOnError>({
-            security: [{ scheme: 'bearer', type: 'http' }],
+            security: [{
+                    key: 'bearerAuth',
+                    scheme: 'bearer',
+                    type: 'http'
+                }],
             url: '/envelopes/{id}/void',
             ...options
         });
@@ -150,7 +174,11 @@ export class XipSignApi extends HeyApiClient {
      */
     public convertDocument<ThrowOnError extends boolean = false>(options: Options<ConvertDocumentData, ThrowOnError>): RequestResult<ConvertDocumentResponses, ConvertDocumentErrors, ThrowOnError> {
         return (options.client ?? this.client).post<ConvertDocumentResponses, ConvertDocumentErrors, ThrowOnError>({
-            security: [{ scheme: 'bearer', type: 'http' }],
+            security: [{
+                    key: 'bearerAuth',
+                    scheme: 'bearer',
+                    type: 'http'
+                }],
             url: '/document-conversions',
             ...options,
             headers: {
@@ -163,11 +191,15 @@ export class XipSignApi extends HeyApiClient {
     /**
      * Create a signing session
      *
-     * Makes a session for a signer whose turn has come, in an envelope that is open, and answers with the embed_url to frame at origin: it opens once, until expires_at. At most 50 sessions are made for a signer in an envelope; past that, 409 conflict. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id, embed_url null. At each end it shows, the frame posts {"type":"xipsign.signing.ended","session_id","envelope_id","outcome"} to window.parent, targeted at origin, with outcome one of signed, declined, expired, closed, not_your_turn, code_locked, gone, envelope_id null on gone. Check the message's origin and its source frame, and take the signed webhook as the outcome: the message carries no proof.
+     * Makes a session for a signer whose turn has come, in an envelope that is open, and answers with the embed_url to frame at origin: it opens once, until expires_at. A signer who signs in person, whose recipient names a host_email, has no signing session: the host's link opens their page, and the request answers invalid_request. At most 50 sessions are made for a signer in an envelope; past that, 409 conflict. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id, embed_url null. At each end it shows, the frame posts {"type":"xipsign.signing.ended","session_id","envelope_id","outcome"} to window.parent, targeted at origin, with outcome one of signed, approved, declined, handed_off, expired, closed, not_your_turn, code_locked, gone, envelope_id null on gone. Check the message's origin and its source frame, and take the signed webhook as the outcome: the message carries no proof.
      */
     public createSigningSession<ThrowOnError extends boolean = false>(options: Options<CreateSigningSessionData, ThrowOnError>): RequestResult<CreateSigningSessionResponses, CreateSigningSessionErrors, ThrowOnError> {
         return (options.client ?? this.client).post<CreateSigningSessionResponses, CreateSigningSessionErrors, ThrowOnError>({
-            security: [{ scheme: 'bearer', type: 'http' }],
+            security: [{
+                    key: 'bearerAuth',
+                    scheme: 'bearer',
+                    type: 'http'
+                }],
             url: '/envelopes/{id}/signing-sessions',
             ...options,
             headers: {
@@ -180,11 +212,15 @@ export class XipSignApi extends HeyApiClient {
     /**
      * Create an envelope from a template
      *
-     * Creates an envelope from a template of the key's org, with the template's document, fields and signing order. recipients holds one person for each of the template's roles, in the template's order, and each signs or gets a copy as the role in their place does. Any other template answers not_found. An org's envelopes are limited, and so are those to one recipient's address: past a limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id.
+     * Creates an envelope from a template of the key's org, with the template's document, fields and signing order. recipients holds one person for each of the template's roles, in the template's order, and each signs, approves or gets a copy as the role in their place does. A role that signs in person takes its host's address in host_email, and no other role takes one. Any other template answers not_found. An org's envelopes are limited, and so are those to one recipient's address: past a limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id.
      */
     public createEnvelopeFromTemplate<ThrowOnError extends boolean = false>(options: Options<CreateEnvelopeFromTemplateData, ThrowOnError>): RequestResult<CreateEnvelopeFromTemplateResponses, CreateEnvelopeFromTemplateErrors, ThrowOnError> {
         return (options.client ?? this.client).post<CreateEnvelopeFromTemplateResponses, CreateEnvelopeFromTemplateErrors, ThrowOnError>({
-            security: [{ scheme: 'bearer', type: 'http' }],
+            security: [{
+                    key: 'bearerAuth',
+                    scheme: 'bearer',
+                    type: 'http'
+                }],
             url: '/templates/{id}/envelopes',
             ...options,
             headers: {
@@ -201,13 +237,127 @@ export class XipSignApi extends HeyApiClient {
      */
     public createDraft<ThrowOnError extends boolean = false>(options: Options<CreateDraftData, ThrowOnError>): RequestResult<CreateDraftResponses, CreateDraftErrors, ThrowOnError> {
         return (options.client ?? this.client).post<CreateDraftResponses, CreateDraftErrors, ThrowOnError>({
-            security: [{ scheme: 'bearer', type: 'http' }],
+            security: [{
+                    key: 'bearerAuth',
+                    scheme: 'bearer',
+                    type: 'http'
+                }],
             url: '/drafts',
             ...options,
             headers: {
                 'Content-Type': 'application/json',
                 ...options.headers
             }
+        });
+    }
+    
+    /**
+     * Retrieve the connection
+     *
+     * Takes the access token of an app a person connected, never an API key.
+     */
+    public getConnection<ThrowOnError extends boolean = false>(options?: Options<GetConnectionData, ThrowOnError>): RequestResult<GetConnectionResponses, GetConnectionErrors, ThrowOnError> {
+        return (options?.client ?? this.client).get<GetConnectionResponses, GetConnectionErrors, ThrowOnError>({
+            security: [{
+                    key: 'appToken',
+                    scheme: 'bearer',
+                    type: 'http'
+                }],
+            url: '/connection',
+            ...options
+        });
+    }
+    
+    /**
+     * List the envelopes waiting on the person
+     *
+     * Takes the access token of an app a person connected, never an API key, and answers only while the app holds a signing limit the person approved: without one, 403 signing_limit_required. The envelopes are those sent to the address the person proved when they approved the limit, from any sender, that are open and wait on the person's signature now. An envelope whose org asks for an emailed code is not among them.
+     */
+    public listSigningRequests<ThrowOnError extends boolean = false>(options?: Options<ListSigningRequestsData, ThrowOnError>): RequestResult<ListSigningRequestsResponses, ListSigningRequestsErrors, ThrowOnError> {
+        return (options?.client ?? this.client).get<ListSigningRequestsResponses, ListSigningRequestsErrors, ThrowOnError>({
+            security: [{
+                    key: 'appToken',
+                    scheme: 'bearer',
+                    type: 'http'
+                }],
+            url: '/signing-requests',
+            ...options
+        });
+    }
+    
+    /**
+     * Retrieve an envelope waiting on the person
+     *
+     * Takes the access token of an app a person connected, never an API key, and answers only while the app holds a signing limit the person approved: without one, 403 signing_limit_required. The envelopes are those sent to the address the person proved when they approved the limit, from any sender, that are open and wait on the person's signature now. An envelope whose org asks for an emailed code is not among them. Reads one with its documents and the fields the person fills; any other envelope answers not_found. Its filled member holds what the sender and the signers who have signed already filled in on the documents, a signature or initials given as the signer's name and a hash, and an attached file by its name alone. The linked files do not show these, so show them to the person before they sign; the envelope's ledger records them as shown through the app. A field the sender tied to a checkbox of the person's with shown_when, whose field_id is the checkbox's field ID, shows only while that checkbox is checked where checked is true, or is not checked where checked is false: a field that does not show takes no entry. Each document has a link on the files host, and reading its bytes through the link is recorded in the envelope's ledger as a view made through the app, naming the app and the limit.
+     */
+    public getSigningRequest<ThrowOnError extends boolean = false>(options: Options<GetSigningRequestData, ThrowOnError>): RequestResult<GetSigningRequestResponses, GetSigningRequestErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetSigningRequestResponses, GetSigningRequestErrors, ThrowOnError>({
+            security: [{
+                    key: 'appToken',
+                    scheme: 'bearer',
+                    type: 'http'
+                }],
+            url: '/signing-requests/{id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Sign the envelope as the person
+     *
+     * Takes the access token of an app a person connected, never an API key, and answers only while the app holds a signing limit the person approved: without one, 403 signing_limit_required. The envelopes are those sent to the address the person proved when they approved the limit, from any sender, that are open and wait on the person's signature now. An envelope whose org asks for an emailed code is not among them. Signs the person's turn on one: XipSign types the name the sender gave the recipient as the signature, and as the initials where the envelope has an initials field, so no mark is sent. Exactly one of instruction and reference is required: the text of what the person told the app, or the app's own reference to it, which the record keeps with the app and the limit. An envelope that is not the person's to sign now answers not_found, a name the typed signature cannot draw answers mark_invalid, a field the person must fill and the request leaves empty answers field_value_required, and an entry that does not fit its field answers field_entry_invalid, each recording nothing. A field the sender tied to a checkbox of the person's with shown_when, whose field_id is the checkbox's field ID, shows only while that checkbox is checked where checked is true, or is not checked where checked is false: a field that does not show needs no value, and an entry for one answers field_entry_invalid. A field of kind attachment takes its file on XipSign's page alone, so a turn where one shows is signed there: the request answers field_value_required, recording nothing. A request sent again within 24 hours with the same Idempotency-Key is answered with the first response and its X-Request-Id.
+     */
+    public signSigningRequest<ThrowOnError extends boolean = false>(options: Options<SignSigningRequestData, ThrowOnError>): RequestResult<SignSigningRequestResponses, SignSigningRequestErrors, ThrowOnError> {
+        return (options.client ?? this.client).post<SignSigningRequestResponses, SignSigningRequestErrors, ThrowOnError>({
+            security: [{
+                    key: 'appToken',
+                    scheme: 'bearer',
+                    type: 'http'
+                }],
+            url: '/signing-requests/{id}/sign',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Add a webhook
+     *
+     * Takes the access token of an app a person connected, never an API key. The webhook is sent the events it names, of the live envelopes of the organization the app was connected in. A person's app holds at most 50 webhooks; past that, 409 conflict. A webhook is removed when the app is disconnected or the person leaves the organization, and when its address answers 410. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id, secret null.
+     */
+    public createWebhook<ThrowOnError extends boolean = false>(options: Options<CreateWebhookData, ThrowOnError>): RequestResult<CreateWebhookResponses, CreateWebhookErrors, ThrowOnError> {
+        return (options.client ?? this.client).post<CreateWebhookResponses, CreateWebhookErrors, ThrowOnError>({
+            security: [{
+                    key: 'appToken',
+                    scheme: 'bearer',
+                    type: 'http'
+                }],
+            url: '/webhooks',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Remove a webhook
+     *
+     * Takes the access token of the app that added the webhook.
+     */
+    public deleteWebhook<ThrowOnError extends boolean = false>(options: Options<DeleteWebhookData, ThrowOnError>): RequestResult<DeleteWebhookResponses, DeleteWebhookErrors, ThrowOnError> {
+        return (options.client ?? this.client).delete<DeleteWebhookResponses, DeleteWebhookErrors, ThrowOnError>({
+            security: [{
+                    key: 'appToken',
+                    scheme: 'bearer',
+                    type: 'http'
+                }],
+            url: '/webhooks/{id}',
+            ...options
         });
     }
 }

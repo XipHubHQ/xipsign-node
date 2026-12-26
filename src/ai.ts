@@ -153,7 +153,7 @@ export function sendEnvelopeTool(
   { expiryDays = TOOL_EXPIRY_DAYS }: SendEnvelopeToolOptions = {},
 ): Tool<SendInput> {
   return tool({
-    description: `Sends a PDF for signature: XipSign emails the people named, each a signer or a person who gets a copy, in the order given, or all at once. Without expires_at, the envelope runs ${expiryDays} days.`,
+    description: `Sends a PDF for signature: XipSign emails the people named, each a signer, an approver or a person who gets a copy, in the order given, or all at once. Without expires_at, the envelope runs ${expiryDays} days.`,
     inputSchema: jsonSchema<SendInput>({
       type: 'object',
       properties: {
@@ -164,13 +164,13 @@ export function sendEnvelopeTool(
           minItems: 1,
           maxItems: 10,
           description:
-            "The people, in order: each one's name, email address and role, signer or copy. At least one signs.",
+            "The people, in order: each one's name, email address and role, signer, approver or copy. At least one signs.",
           items: {
             type: 'object',
             properties: {
               name: { type: 'string', maxLength: 200 },
               email: { type: 'string', format: 'email' },
-              role: { type: 'string', enum: ['signer', 'copy'] },
+              role: { type: 'string', enum: ['signer', 'approver', 'copy'] },
             },
             required: ['name', 'email'],
             additionalProperties: false,
@@ -179,7 +179,7 @@ export function sendEnvelopeTool(
         routing: {
           type: 'string',
           enum: ['in_order', 'at_once'],
-          description: 'Whether each signs in turn, the default, or all at once.',
+          description: 'Whether each takes their turn in order, the default, or all at once.',
         },
         expires_at: {
           type: 'string',
